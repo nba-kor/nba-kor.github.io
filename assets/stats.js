@@ -1,7 +1,7 @@
 // 스탯표 — 바이퍼스 스탯표 엑셀을 옮긴 data/stats.json(tools/update-stats.py 가 만든다)을 정렬 · 필터되는 표로 보인다.
 // 캐릭터를 누르면 돌파 · 파트너 · 의상 · 잠재력을 골라 최종 스탯을 계산하고(엑셀의 최종스탯 시트), 고른 건 이 브라우저에 기억한다. 「일괄 설정」은 보이는 캐릭터 전부에 같은 걸,
 // 「비교」는 체크한 캐릭터(몇 명이든)를 나란히 놓고 그 안에서도 내 설정을 바꾼다
-import { loadPlayers, mountTop, mountFilters, faceOf, POS } from './app.js?v=21e084d3'
+import { loadPlayers, mountTop, mountFilters, loadFilter, faceOf, POS } from './app.js?v=21e084d3'
 import { h, $, startAuth } from './board.js?v=3b429456'
 
 const KEY = 'dc.stats'   // { 캐릭터 이름: { lv, partner, wear: { 상의: '3점+1' }, red, green, blue } } — 기본값(6돌 · 나머지 없음)은 안 적는다
@@ -190,10 +190,10 @@ function compare() {
   const box = h('div', { className: 'st-cmp-wrap' })
   const MODES = [['base', '기본(명함)'], ['full', '기본(풀돌)'], ['mine', '내 설정']]
   const modes = MODES.map(([k, t]) => h('button', { type: 'button', onclick: () => { m = k; render() } }, t))
-  const add = h('select', { 'aria-label': '비교할 캐릭터 추가', onchange: () => { if (add.value) { cmp.push(add.value); changed() } } })
+  const add = h('button', { type: 'button', onclick: () => picker(list => { cmp.push(...list.map(c => c.name)); changed() }) }, '+ 캐릭터 추가')
   const clear = h('button', { type: 'button', onclick: () => { cmp = []; changed() } }, '비우기')
   const d = sheet('st-cmp-box',
-    h('div', { className: 'pm-head' }, h('div', {}, h('b', {}, '캐릭터 비교'), h('small', {}, '표에서 체크하거나 아래에서 추가 — 몇 명이든'))),
+    h('div', { className: 'pm-head' }, h('div', {}, h('b', {}, '캐릭터 비교'), h('small', {}, '표에서 체크하거나 「+ 캐릭터 추가」로 — 몇 명이든'))),
     h('div', { className: 'st-cmp-bar' }, h('div', { className: 'pt-sort', role: 'group', 'aria-label': '보기' }, modes), add, clear),
     box,
     h('p', { className: 'st-hint' }, `★ = 이 비교에서 가장 높은 값 · 색 = 전체 ${D.chars.length}명 중 하위 · 상위 10 · 20 · 30%. 스탯 이름을 누르면 그 스탯 순으로, 캐릭터 이름을 누르면 그 캐릭터의 내 설정을 바꿔요.`),
@@ -202,8 +202,6 @@ function compare() {
   function changed() { saveCmp(); draw(); render() }
   function render() {
     modes.forEach((b, i) => b.setAttribute('aria-pressed', MODES[i][0] === m))
-    add.replaceChildren(h('option', { value: '' }, '+ 캐릭터 추가'), ...POS.slice(1).map((p, i) => h('optgroup', { label: p },
-      D.chars.filter(c => c.pos === i + 1 && !cmp.includes(c.name)).map(c => h('option', { value: c.name }, c.kr ? c.name : `${c.name} (미출시)`)))))
     clear.disabled = !cmp.length
     const all = new Map(D.chars.map(c => [c, values(c, m)]))
     const grade = grader([...all.values()])
@@ -231,6 +229,33 @@ function compare() {
     ))
   }
   render()
+}
+
+/** 캐릭터 고르기 창 — 얼굴 격자에서 여러 명 누르고 「N명 추가」로 끝(done 에 고른 순서대로). 이미 담은 캐릭터는 빼고,
+ *  표의 「미출시 선수 포함」이 꺼져 있으면 미출시도 뺀다 */
+function picker(done) {
+  const upcoming = loadFilter().upcoming
+  const pool = D.chars.filter(c => !cmp.includes(c.name) && (upcoming || c.kr))
+  const on = new Set()
+  let pos = 0
+  const tabs = [0, 1, 2, 3, 4, 5].map(i => h('button', { type: 'button', onclick: () => { pos = i; sync() } }, i ? POS[i] : '전체'))
+  const btns = pool.map(c => h('button', { type: 'button', className: `pt-face${c.kr ? '' : ' cn'}`, title: c.kr ? c.name : `${c.name} (미출시)`, onclick: () => { on.has(c) ? on.delete(c) : on.add(c); sync() } },
+    h('img', { src: faceOf(who(c)), alt: '', loading: 'lazy' }), h('span', {}, c.name)))
+  const ok = h('button', { type: 'button', className: 'primary', onclick: () => { d.close(); done([...on]) } })
+  const d = sheet('st-picker pt',
+    h('div', { className: 'pm-head' }, h('div', {}, h('b', {}, '캐릭터 추가'),
+      h('small', {}, upcoming ? '여러 명 고를 수 있어요 · 점선 테두리는 미출시' : '여러 명 고를 수 있어요 · 미출시 선수는 표의 「미출시 선수 포함」을 켜면 보여요'))),
+    h('div', { className: 'rc-filter' }, tabs),
+    pool.length ? h('div', { className: 'pt-grid' }, btns) : h('p', { className: 'st-empty' }, '더 담을 캐릭터가 없어요'),
+    h('div', { className: 'st-actions' }, h('button', { type: 'button', onclick: () => d.close() }, '취소'), ok),
+  )
+  function sync() {
+    tabs.forEach((b, i) => b.setAttribute('aria-pressed', i === pos))
+    btns.forEach((b, i) => { b.hidden = pos > 0 && pool[i].pos !== pos; b.setAttribute('aria-pressed', on.has(pool[i])) })
+    ok.textContent = on.size ? `${on.size}명 추가` : '추가'
+    ok.disabled = !on.size
+  }
+  sync()
 }
 
 $('#stamp').textContent = `${D.updatedAt} 기준 · 캐릭터 ${D.chars.length}명`
