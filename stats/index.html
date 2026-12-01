@@ -46,7 +46,7 @@
   <div class="rc-hero">
     <div>
       <h1>스탯표</h1>
-      <p class="rc-lead">캐릭터 50레벨 기본 스탯이에요(명함 · 잠재력 · 파트너 · 의상 없음). 열 머리를 누르면 정렬, 캐릭터를 누르면 돌파 · 파트너 · 의상 · 잠재력을 골라 최종 스탯을 계산해요. 「일괄 설정」은 보이는 캐릭터 전부에 한꺼번에, 앞 칸을 체크한 캐릭터는 「비교」에서 나란히.</p>
+      <p class="rc-lead">캐릭터 50레벨 기본 스탯을 명함 · 풀돌(6돌)로 볼 수 있어요(잠재력 · 파트너 · 의상 없음). 열 머리를 누르면 정렬, 캐릭터를 누르면 돌파 · 파트너 · 의상 · 잠재력을 골라 최종 스탯을 계산해요. 「일괄 설정」은 보이는 캐릭터 전부에 한꺼번에, 앞 칸을 체크한 캐릭터는 「비교」에서 나란히.</p>
       <p class="rc-muted" id="stamp"></p>
     </div>
   </div>
@@ -56,7 +56,8 @@
     <div class="st-bar">
       <div class="st-modes">
         <div class="pt-sort" role="group" aria-label="보기">
-          <button type="button" data-mode="base">기본 스탯</button>
+          <button type="button" data-mode="base">기본 스탯(명함)</button>
+          <button type="button" data-mode="full">기본 스탯(풀돌)</button>
           <button type="button" data-mode="mine">내 설정 반영</button>
         </div>
         <button type="button" id="bulk">일괄 설정</button>
@@ -71,6 +72,6 @@
   <p class="st-note" id="note"></p>
 </main>
 
-<script type="module" src="/assets/stats.js?v=dff355ce"></script>
+<script type="module" src="/assets/stats.js?v=4effb68b"></script>
 </body>
 </html>

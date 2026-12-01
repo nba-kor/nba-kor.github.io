@@ -45,7 +45,8 @@ function line(v) {
   const sum = ks => ks.reduce((a, k) => a + v[D.stats.indexOf(k)], 0)
   return [...v, sum(D.stats), ...Object.values(D.groups).map(sum)]
 }
-const values = (c, m = mode) => line(m === 'mine' ? final(c, mine[c.name]) : c.base)
+/** 보기 — base: 기본(명함), full: 기본(풀돌 = 6돌, 다른 건 없음), mine: 내 설정 */
+const values = (c, m = mode) => line(m === 'mine' ? final(c, mine[c.name]) : m === 'full' ? final(c) : c.base)
 
 /** 열마다 엑셀 조건부 서식처럼 하위 · 상위 10 · 20 · 30%(전체 캐릭터 중, 같은 값은 같이) → 1~6, 가운데는 0 */
 function grader(all) {
@@ -149,7 +150,7 @@ function calc(c, after) {
   }
   function result() {
     const a = line(c.base), b = line(final(c, mine[c.name]))
-    out.replaceChildren(h('thead', {}, h('tr', {}, ['스탯', '기본', '최종', ''].map(t => h('th', { scope: 'col' }, t)))),
+    out.replaceChildren(h('thead', {}, h('tr', {}, ['스탯', '명함', '최종', ''].map(t => h('th', { scope: 'col' }, t)))),
       h('tbody', {}, COLS.map((k, j) => h('tr', { className: j >= D.stats.length ? 'sum' : '' },
         h('th', { scope: 'row' }, k), h('td', {}, num(a[j])), h('td', {}, h('b', {}, num(b[j]))), delta(b[j] - a[j])))))
   }
@@ -187,7 +188,8 @@ function bulk() {
 function compare() {
   let m = 'mine', by = null, down = true   // 창 안의 보기 · 정렬(null = 담은 순서)
   const box = h('div', { className: 'st-cmp-wrap' })
-  const modes = [['base', '기본(명함)'], ['mine', '내 설정']].map(([k, t]) => h('button', { type: 'button', onclick: () => { m = k; render() } }, t))
+  const MODES = [['base', '기본(명함)'], ['full', '기본(풀돌)'], ['mine', '내 설정']]
+  const modes = MODES.map(([k, t]) => h('button', { type: 'button', onclick: () => { m = k; render() } }, t))
   const add = h('select', { 'aria-label': '비교할 캐릭터 추가', onchange: () => { if (add.value) { cmp.push(add.value); changed() } } })
   const clear = h('button', { type: 'button', onclick: () => { cmp = []; changed() } }, '비우기')
   const d = sheet('st-cmp-box',
@@ -199,7 +201,7 @@ function compare() {
   )
   function changed() { saveCmp(); draw(); render() }
   function render() {
-    modes.forEach((b, i) => b.setAttribute('aria-pressed', ['base', 'mine'][i] === m))
+    modes.forEach((b, i) => b.setAttribute('aria-pressed', MODES[i][0] === m))
     add.replaceChildren(h('option', { value: '' }, '+ 캐릭터 추가'), ...POS.slice(1).map((p, i) => h('optgroup', { label: p },
       D.chars.filter(c => c.pos === i + 1 && !cmp.includes(c.name)).map(c => h('option', { value: c.name }, c.kr ? c.name : `${c.name} (미출시)`)))))
     clear.disabled = !cmp.length
