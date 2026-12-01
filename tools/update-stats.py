@@ -3,9 +3,10 @@
 
     uv run --no-project --with openpyxl python tools/update-stats.py "<스탯표.xlsx>"
 
-읽는 시트: 기본스탯(50레벨 · 6돌 · 잠재 없음), 파트너,돌파,의상, 잠재, 안내(기준일).
+읽는 시트: 기본스탯(50레벨 · 명함 · 잠재 없음 — 안내 시트대로), 파트너,돌파,의상, 잠재, 안내(기준일).
 최종스탯 시트는 읽어서 검산에만 쓴다 — 지금 엑셀에 골라 둔 돌파 · 파트너 · 의상 · 잠재를 assets/stats.js 와 같은 식
-(기본 − 아직 안 뚫은 돌파 + 파트너 5 + 의상 + 잠재 이름 괄호 속 수치 × 10)으로 다시 계산해 엑셀 값과 다른 캐릭터를 알린다.
+(기본 + 뚫은 돌파 + 파트너 5 + 의상 + 잠재 이름 괄호 속 수치 × 10)으로 다시 계산해 엑셀 값과 다른 캐릭터를 알린다.
+엑셀 계산식은 기본스탯을 6돌로 보고 덜 뚫은 만큼 빼서, 늘 돌파 전부만큼 낮다 — 그만큼 더해 맞춰 본다.
 몇 명이면 엑셀 수식 쪽 실수(S2.5 엑셀은 골밑 지배 · 플로어 제너럴 · 은밀한 지원의 수식이 이름과 다르다 — data/potentials.json 은
 이름과 같다), 거의 다면 시트 모양이 바뀐 것이다.
 Top5 시트는 안 읽는다 — 화면에서 열 머리를 눌러 정렬하면 같은 걸 본다.
@@ -112,7 +113,7 @@ def check(ws, stats, chars, wear, pots, bonus):
         v = dict(zip(stats, c['base']))
         lv = ws.cell(r, h['돌파']).value
         lv = 0 if lv == '명함' else int(lv[0])
-        for s, n in c['breaks'][lv:]: v[s] -= n
+        for s, n in c['breaks'][:lv]: v[s] += n
         if (p := ws.cell(r, h['파트너']).value): v[p] += 5
         for w, opts in wear:
             if (got := ws.cell(r, h[w]).value):
@@ -123,6 +124,7 @@ def check(ws, stats, chars, wear, pots, bonus):
             if (got := ws.cell(r, h[key]).value):
                 for s, n in next(b for nm, b in pots[color] if got.startswith(nm)): v[s] += n
         want = [ws.cell(r, h['덩크'] + i).value for i in range(len(stats))]
+        for s, n in c['breaks']: want[stats.index(s)] += n   # 엑셀은 기본을 6돌로 본다(위 설명)
         diff = [f'{s} {v[s]:g}≠{x:g}' for s, x in zip(stats, want) if round(v[s], 2) != round(x, 2)]
         if diff: print(f'엑셀 최종스탯과 다름 — {c["name"]}: {", ".join(diff)} (이 계산 ≠ 엑셀)')
 

@@ -16,11 +16,11 @@ const who = c => byId.get(c.id) ?? { name: c.name }
 const label = ([k, n]) => `${k}+${n}`
 const num = x => String(Math.round(x * 10) / 10)
 
-/** 엑셀 최종스탯 시트와 같은 식 — 기본(6돌) − 아직 안 뚫은 돌파 + 파트너 5 + 의상 + 잠재력(한 색 10칸을 모두 그 잠재력 5레벨로) */
+/** 최종 = 기본(엑셀 안내대로 명함) + 뚫은 돌파 + 파트너 5 + 의상 + 잠재력(한 색 10칸을 모두 그 잠재력 5레벨로). 돌파를 안 고르면 6돌 */
 function final(c, s = {}) {
   const v = Object.fromEntries(D.stats.map((k, i) => [k, c.base[i]]))
-  const add = ([k, n], sign = 1) => { v[k] += sign * n }
-  c.breaks.slice(s.lv ?? 6).forEach(b => add(b, -1))
+  const add = ([k, n]) => { v[k] += n }
+  c.breaks.slice(0, s.lv ?? 6).forEach(b => add(b))
   if (s.partner) v[s.partner] += 5
   for (const [w, opts] of D.wear) { const o = opts.find(o => label(o) === s.wear?.[w]); if (o) add(o) }
   for (const col in D.pots) D.pots[col].find(([n]) => n === s[col])?.[1].forEach(b => add(b))
