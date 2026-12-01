@@ -22,7 +22,7 @@
 <meta property="og:image:alt" content="TNAB Vipers — 3:3 전술판 · 티어표 · 팀원모집">
 <meta name="twitter:card" content="summary_large_image">
 <script>/* 접근 비밀번호를 받은 적 없는 브라우저는 확인될 때까지 가린다 — assets/auth.js 의 접근 비밀번호 */try{localStorage.getItem('dc.gate')||document.documentElement.classList.add('gated')}catch(e){document.documentElement.classList.add('gated')}</script>
-<link rel="stylesheet" href="/assets/style.css?v=d30d3622">
+<link rel="stylesheet" href="/assets/style.css?v=921a4301">
 </head>
 <body>
 
@@ -46,7 +46,7 @@
   <div class="rc-hero">
     <div>
       <h1>스탯표</h1>
-      <p class="rc-lead">캐릭터 50레벨 기본 스탯이에요(명함 · 잠재력 · 파트너 · 의상 없음). 열 머리를 누르면 정렬, 캐릭터를 누르면 돌파 · 파트너 · 의상 · 잠재력을 골라 최종 스탯을 계산해요. 「일괄 설정」은 보이는 캐릭터 전부에 한꺼번에.</p>
+      <p class="rc-lead">캐릭터 50레벨 기본 스탯이에요(명함 · 잠재력 · 파트너 · 의상 없음). 열 머리를 누르면 정렬, 캐릭터를 누르면 돌파 · 파트너 · 의상 · 잠재력을 골라 최종 스탯을 계산해요. 「일괄 설정」은 보이는 캐릭터 전부에 한꺼번에, 앞 칸을 체크한 캐릭터는 「비교」에서 나란히.</p>
       <p class="rc-muted" id="stamp"></p>
     </div>
   </div>
@@ -60,6 +60,8 @@
           <button type="button" data-mode="mine">내 설정 반영</button>
         </div>
         <button type="button" id="bulk">일괄 설정</button>
+        <button type="button" id="cmp">비교</button>
+        <button type="button" id="reset" class="danger">설정 초기화</button>
       </div>
       <p class="st-legend" aria-label="색 안내"><i class="q1">하위 10%</i><i class="q2">20%</i><i class="q3">30%</i><i class="q4">상위 30%</i><i class="q5">20%</i><i class="q6">10%</i></p>
     </div>
@@ -69,6 +71,6 @@
   <p class="st-note" id="note"></p>
 </main>
 
-<script type="module" src="/assets/stats.js?v=003df20f"></script>
+<script type="module" src="/assets/stats.js?v=dff355ce"></script>
 </body>
 </html>

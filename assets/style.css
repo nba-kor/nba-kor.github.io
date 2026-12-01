@@ -2104,12 +2104,13 @@ dialog, .ac-body { overscroll-behavior: contain; }
 .st-table td.sum { font-weight: 700; }
 .st-table td.sum:nth-child(17) { border-left: 1px solid var(--line); }   /* 오버롤부터 합계 */
 .st-table .pos { font-size: 10px; font-weight: 800; color: #06121f; border-radius: 4px; padding: 1px 5px; }
-.st-who { display: flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; }
+.st-who { display: inline-flex; vertical-align: middle; align-items: center; gap: 7px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; }
 .st-who:hover span { color: var(--accent); }
 .st-who img { width: 28px; height: 28px; border-radius: 50%; background: #0b0f16; flex: none; }
 .st-who small { font-size: 9.5px; color: var(--accent); font-weight: 600; }
 .st-who.set span::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--accent); vertical-align: 2px; }   /* 내 설정이 있는 캐릭터 */
 .st-empty { padding: 28px !important; color: var(--muted); }
+.st-pick { width: 15px; height: 15px; margin: 0 7px 0 0; vertical-align: middle; accent-color: var(--accent); cursor: pointer; }
 .st-note { margin: 10px 2px 0; color: var(--muted); font-size: 12px; }
 /* 최종 스탯 계산 창 — 선수 메뉴(.pick-menu) 틀에 고르기 칸 + 결과 표 */
 .st-calc { width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; }
@@ -2124,15 +2125,30 @@ dialog, .ac-body { overscroll-behavior: contain; }
 .st-result :is(thead th:first-child, tbody th) { text-align: left; }
 .st-result tr.sum :is(th, td) { color: var(--text); font-weight: 700; }
 .st-result tbody tr:nth-child(15) :is(th, td) { border-top: 1px solid var(--line); }
-.st-result .up { color: #7ee787; }
-.st-result .down { color: #ffa198; }
+.st-calc .up { color: #7ee787; }
+.st-calc .down { color: #ffa198; }
 .st-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
 .st-actions button { min-height: 40px; min-width: 88px; }
 .st-actions .spacer { flex: 1; }
 .st-calc button:disabled { opacity: .45; cursor: not-allowed; }
+/* 비교 창 — 캐릭터가 열, 스탯이 줄. 열이 많으면 옆으로 넘긴다(스탯 이름 칸은 붙어 있다) */
+.st-cmp-box { width: min(1100px, calc(100vw - 24px)); }
+.st-cmp-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+.st-cmp-bar select { flex: 1; min-width: 160px; }
+.st-cmp-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.st-cmp tbody th button, .st-cmp thead th:first-child button { padding: 2px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; }
+.st-cmp tbody th[aria-sort] button { color: var(--text); }
+.st-cmp tfoot :is(th, td) { padding: 6px 7px; font-size: 12px; font-weight: 700; border-top: 1px solid var(--line); }
+.st-cmp tfoot th { position: sticky; left: 0; background: var(--panel); text-align: left; color: var(--muted); border-right: 1px solid var(--line); }
+.st-cmp thead small { display: block; margin-top: 2px; color: var(--muted); font-size: 10.5px; font-weight: 500; }
+.st-cmp-who { display: inline-flex; align-items: center; gap: 2px; }
+.st-cmp .st-who { color: var(--text); font-size: 13px; }
+.st-x { padding: 0 5px; border: 0; background: none; color: var(--muted); font-size: 16px; line-height: 1; }
+.st-x:hover { color: var(--def); }
 @media (max-width: 560px) {
   .st-table { font-size: 12px; }
   .st-table :is(th, td) { padding: 4px 5px; }
   .st-who img { width: 24px; height: 24px; }
   .st-calc { width: 100%; max-height: 92dvh; }
+  .st-cmp .st-who img { display: none; }   /* 좁은 화면에선 열을 하나라도 더 */
 }

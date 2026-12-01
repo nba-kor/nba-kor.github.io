@@ -1,5 +1,6 @@
 // 스탯표 — 바이퍼스 스탯표 엑셀을 옮긴 data/stats.json(tools/update-stats.py 가 만든다)을 정렬 · 필터되는 표로 보인다.
-// 캐릭터를 누르면 돌파 · 파트너 · 의상 · 잠재력을 골라 최종 스탯을 계산하고(엑셀의 최종스탯 시트), 고른 건 이 브라우저에 기억한다. 「일괄 설정」은 보이는 캐릭터 전부에 같은 걸
+// 캐릭터를 누르면 돌파 · 파트너 · 의상 · 잠재력을 골라 최종 스탯을 계산하고(엑셀의 최종스탯 시트), 고른 건 이 브라우저에 기억한다. 「일괄 설정」은 보이는 캐릭터 전부에 같은 걸,
+// 「비교」는 체크한 캐릭터(몇 명이든)를 나란히 놓고 그 안에서도 내 설정을 바꾼다
 import { loadPlayers, mountTop, mountFilters, faceOf, POS } from './app.js?v=21e084d3'
 import { h, $, startAuth } from './board.js?v=3b429456'
 
@@ -7,6 +8,7 @@ const KEY = 'dc.stats'   // { 캐릭터 이름: { lv, partner, wear: { 상의: '
 const mine = JSON.parse(localStorage.getItem(KEY) || '{}')
 const save = () => localStorage.setItem(KEY, JSON.stringify(mine))
 const COLOR = { red: '빨강', green: '초록', blue: '파랑' }
+const CMP = 'dc.stats.cmp'   // 비교에 담은 캐릭터 이름 — 담은 순서
 
 mountTop('/stats/')
 startAuth('', () => {})   // 머리의 로그인 · 이름 줄 — 다른 페이지와 같다
@@ -15,6 +17,18 @@ const COLS = [...D.stats, '오버롤', ...Object.keys(D.groups)]
 const who = c => byId.get(c.id) ?? { name: c.name }
 const label = ([k, n]) => `${k}+${n}`
 const num = x => String(Math.round(x * 10) / 10)
+const byName = new Map(D.chars.map(c => [c.name, c]))
+let cmp = JSON.parse(localStorage.getItem(CMP) || '[]').filter(n => byName.has(n))   // 엑셀이 바뀌어 없어진 이름은 버린다
+const saveCmp = () => localStorage.setItem(CMP, JSON.stringify(cmp))
+/** 비교에 담기 / 빼기 */
+function pick(list, on) {
+  const names = list.map(c => c.name)
+  cmp = on ? [...cmp, ...names.filter(n => !cmp.includes(n))] : cmp.filter(n => !names.includes(n))
+  saveCmp()
+  draw()
+}
+/** 늘어난 값 칸 — 초록 +, 빨강 − */
+const delta = dv => { dv = Math.round(dv * 10) / 10; return h('td', { className: dv > 0 ? 'up' : dv < 0 ? 'down' : '' }, dv ? `${dv > 0 ? '+' : ''}${dv}` : '') }
 
 /** 최종 = 기본(엑셀 안내대로 명함) + 뚫은 돌파 + 파트너 5 + 의상 + 잠재력(한 색 10칸을 모두 그 잠재력 5레벨로). 돌파를 안 고르면 6돌 */
 function final(c, s = {}) {
@@ -31,7 +45,7 @@ function line(v) {
   const sum = ks => ks.reduce((a, k) => a + v[D.stats.indexOf(k)], 0)
   return [...v, sum(D.stats), ...Object.values(D.groups).map(sum)]
 }
-const values = c => line(mode === 'mine' ? final(c, mine[c.name]) : c.base)
+const values = (c, m = mode) => line(m === 'mine' ? final(c, mine[c.name]) : c.base)
 
 /** 열마다 엑셀 조건부 서식처럼 하위 · 상위 10 · 20 · 30%(전체 캐릭터 중, 같은 값은 같이) → 1~6, 가운데는 0 */
 function grader(all) {
@@ -53,12 +67,17 @@ function draw() {
 
   const head = (text, j, title) => h('th', { scope: 'col', title: title ?? '', ...(sortBy === j && { 'aria-sort': desc ? 'descending' : 'ascending' }) },
     h('button', { type: 'button', onclick: () => { desc = sortBy === j ? !desc : j !== -1; sortBy = j; draw() } }, text))
+  const nameHead = head('캐릭터', -1)
+  const picked = list.filter(c => cmp.includes(c.name)).length
+  nameHead.prepend(h('input', { type: 'checkbox', className: 'st-pick', 'aria-label': '보이는 캐릭터 모두 비교에 담기', title: '보이는 캐릭터 모두 비교에 담기',
+    checked: !!list.length && picked === list.length, indeterminate: picked > 0 && picked < list.length, onchange: e => pick(list, e.target.checked) }))
   const t = $('#table')
   t.replaceChildren(
-    h('thead', {}, h('tr', {}, head('캐릭터', -1), h('th', { scope: 'col' }, '포지션'),
+    h('thead', {}, h('tr', {}, nameHead, h('th', { scope: 'col' }, '포지션'),
       COLS.map((k, j) => head(k, j, D.groups[k]?.join(' + ') ?? (k === '오버롤' ? '스탯 14개 합' : ''))))),
     h('tbody', {}, list.length ? list.map(c => h('tr', {},
-      h('th', { scope: 'row' }, h('button', { type: 'button', className: `st-who${mine[c.name] ? ' set' : ''}`, onclick: () => calc(c), title: `${c.name} — 최종 스탯 계산` },
+      h('th', { scope: 'row' }, h('input', { type: 'checkbox', className: 'st-pick', 'aria-label': `${c.name} 비교에 담기`, checked: cmp.includes(c.name), onchange: e => pick([c], e.target.checked) }),
+        h('button', { type: 'button', className: `st-who${mine[c.name] ? ' set' : ''}`, onclick: () => calc(c), title: `${c.name} — 최종 스탯 계산` },
         h('img', { src: faceOf(who(c)), alt: '', loading: 'lazy' }), h('span', {}, c.name), !c.kr && h('small', {}, '미출시'))),
       h('td', {}, h('span', { className: `pos pos-${c.pos}` }, POS[c.pos])),
       rows.get(c).map((v, j) => h('td', { className: `q${grade[j](v)}${j >= D.stats.length ? ' sum' : ''}` }, num(v))),
@@ -68,6 +87,8 @@ function draw() {
     b.setAttribute('aria-pressed', b.dataset.mode === mode)
     if (b.dataset.mode === 'mine') b.textContent = `내 설정 반영${Object.keys(mine).length ? ` (${Object.keys(mine).length}명)` : ''}`
   })
+  $('#cmp').textContent = `비교${cmp.length ? ` (${cmp.length}명)` : ''}`
+  $('#reset').disabled = !Object.keys(mine).length
 }
 
 const KEEP = '*'   // 일괄 설정의 「그대로」 — 캐릭터마다 고른 걸 둔다
@@ -93,9 +114,9 @@ const store = (c, s) => { if (Object.keys(s).length) mine[c.name] = s; else dele
 const formOf = (list, value, onchange) => h('form', { className: 'st-form', onsubmit: e => e.preventDefault() },
   list.map(([k, name, opts]) => h('label', { className: 'st-fld' }, h('span', {}, name),
     h('select', { name: k, onchange }, opts.map(([v, text]) => h('option', { value: v, selected: v === (value(k) ?? '') }, text))))))
-/** 창 틀 — 선수 메뉴(.pick-menu) 모양 */
-function sheet(...kids) {
-  const d = h('dialog', { className: 'pick-menu st-calc', tabIndex: -1 }, ...kids)
+/** 창 틀 — 선수 메뉴(.pick-menu) 모양. 창 위에 창(비교 → 계산)도 된다 — 맨 위 것만 닫힌다 */
+function sheet(cls, ...kids) {
+  const d = h('dialog', { className: `pick-menu st-calc ${cls}`, tabIndex: -1 }, ...kids)
   d.onclick = e => { if (e.target === d) d.close() }   // 바깥(backdrop) 누르면 닫기
   d.onclose = () => d.remove()
   document.body.append(d)
@@ -104,11 +125,11 @@ function sheet(...kids) {
   return d
 }
 
-/** 최종 스탯 계산 창 */
-function calc(c) {
+/** 최종 스탯 계산 창 — after: 설정이 바뀔 때마다(비교 창이 다시 그린다) */
+function calc(c, after) {
   const form = formOf(fields(c), k => get(mine[c.name] ?? {}, k), change)
   const out = h('table', { className: 'st-result' })
-  const d = sheet(
+  const d = sheet('',
     h('div', { className: 'pm-head' }, h('img', { src: faceOf(who(c)), alt: '' }), h('div', {}, h('b', {}, c.name), h('small', {}, `${POS[c.pos]}${c.kr ? '' : ' · 미출시'} · 최종 스탯 계산`))),
     form,
     h('p', { className: 'st-hint' }, '잠재력은 한 색 10칸을 모두 그 잠재력(5레벨)으로 채운 값이에요. 고른 건 이 브라우저에 기억돼요.'),
@@ -124,15 +145,13 @@ function calc(c) {
     save()
     result()
     draw()
+    after?.()
   }
   function result() {
     const a = line(c.base), b = line(final(c, mine[c.name]))
     out.replaceChildren(h('thead', {}, h('tr', {}, ['스탯', '기본', '최종', ''].map(t => h('th', { scope: 'col' }, t)))),
-      h('tbody', {}, COLS.map((k, j) => {
-        const dv = Math.round((b[j] - a[j]) * 10) / 10
-        return h('tr', { className: j >= D.stats.length ? 'sum' : '' }, h('th', { scope: 'row' }, k), h('td', {}, num(a[j])), h('td', {}, h('b', {}, num(b[j]))),
-          h('td', { className: dv > 0 ? 'up' : dv < 0 ? 'down' : '' }, dv ? `${dv > 0 ? '+' : ''}${dv}` : ''))
-      })))
+      h('tbody', {}, COLS.map((k, j) => h('tr', { className: j >= D.stats.length ? 'sum' : '' },
+        h('th', { scope: 'row' }, k), h('td', {}, num(a[j])), h('td', {}, h('b', {}, num(b[j]))), delta(b[j] - a[j])))))
   }
   result()
 }
@@ -142,7 +161,7 @@ function bulk() {
   const targets = shown.map(r => r.c), n = targets.length
   const form = formOf(fields().map(([k, name, opts]) => [k, name, [[KEEP, '그대로'], ...opts]]), () => KEEP)
   const done = () => { save(); mode = 'mine'; draw(); d.close() }
-  const d = sheet(
+  const d = sheet('',
     h('div', { className: 'pm-head' }, h('div', {}, h('b', {}, '일괄 설정'), h('small', {}, `지금 표에 보이는 ${n}명에 한꺼번에 — 포지션 · 검색 · 미출시 필터로 고른다`))),
     form,
     h('p', { className: 'st-hint' }, '「그대로」인 칸은 캐릭터마다 고른 걸 두고, 고른 칸만 바꿔요. 파트너는 그 파트너가 있는 캐릭터에만 들어가요.'),
@@ -163,10 +182,66 @@ function bulk() {
   )
 }
 
+/** 비교 창 — 담은 캐릭터를 열로 나란히. ★ = 줄마다 이 비교에서 가장 높은 값, 둘이면 차이 칸, 맨 아래 1위 스탯 수.
+ *  스탯 이름을 누르면 그 스탯 순으로 열을 세우고, 캐릭터 이름을 누르면 계산 창이 위에 떠 내 설정을 바꾼다 */
+function compare() {
+  let m = 'mine', by = null, down = true   // 창 안의 보기 · 정렬(null = 담은 순서)
+  const box = h('div', { className: 'st-cmp-wrap' })
+  const modes = [['base', '기본(명함)'], ['mine', '내 설정']].map(([k, t]) => h('button', { type: 'button', onclick: () => { m = k; render() } }, t))
+  const add = h('select', { 'aria-label': '비교할 캐릭터 추가', onchange: () => { if (add.value) { cmp.push(add.value); changed() } } })
+  const clear = h('button', { type: 'button', onclick: () => { cmp = []; changed() } }, '비우기')
+  const d = sheet('st-cmp-box',
+    h('div', { className: 'pm-head' }, h('div', {}, h('b', {}, '캐릭터 비교'), h('small', {}, '표에서 체크하거나 아래에서 추가 — 몇 명이든'))),
+    h('div', { className: 'st-cmp-bar' }, h('div', { className: 'pt-sort', role: 'group', 'aria-label': '보기' }, modes), add, clear),
+    box,
+    h('p', { className: 'st-hint' }, `★ = 이 비교에서 가장 높은 값 · 색 = 전체 ${D.chars.length}명 중 하위 · 상위 10 · 20 · 30%. 스탯 이름을 누르면 그 스탯 순으로, 캐릭터 이름을 누르면 그 캐릭터의 내 설정을 바꿔요.`),
+    h('div', { className: 'st-actions' }, h('button', { type: 'button', className: 'primary', onclick: () => d.close() }, '닫기')),
+  )
+  function changed() { saveCmp(); draw(); render() }
+  function render() {
+    modes.forEach((b, i) => b.setAttribute('aria-pressed', ['base', 'mine'][i] === m))
+    add.replaceChildren(h('option', { value: '' }, '+ 캐릭터 추가'), ...POS.slice(1).map((p, i) => h('optgroup', { label: p },
+      D.chars.filter(c => c.pos === i + 1 && !cmp.includes(c.name)).map(c => h('option', { value: c.name }, c.kr ? c.name : `${c.name} (미출시)`)))))
+    clear.disabled = !cmp.length
+    const all = new Map(D.chars.map(c => [c, values(c, m)]))
+    const grade = grader([...all.values()])
+    const list = cmp.map(n => byName.get(n))
+    if (by != null) list.sort((a, b) => (all.get(a)[by] - all.get(b)[by]) * (down ? -1 : 1))
+    if (!list.length) return box.replaceChildren(h('p', { className: 'st-empty' }, '비교할 캐릭터가 없어요 — 표에서 캐릭터 앞 칸을 체크하거나 위에서 추가하세요'))
+    const many = list.length > 1, two = list.length === 2
+    const best = COLS.map((_, j) => Math.max(...list.map(c => all.get(c)[j])))
+    const sortHead = (text, j) => h('th', { scope: 'row', ...(by === j && j != null && { 'aria-sort': down ? 'descending' : 'ascending' }) },
+      h('button', { type: 'button', onclick: () => { down = by === j ? !down : true; by = j; render() } }, text))
+    box.replaceChildren(h('table', { className: 'st-table st-cmp' },
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, h('button', { type: 'button', title: '담은 순서로', onclick: () => { by = null; render() } }, '스탯')),
+        list.map(c => h('th', { scope: 'col' },
+          h('span', { className: 'st-cmp-who' },
+            h('button', { type: 'button', className: `st-who${mine[c.name] ? ' set' : ''}`, title: `${c.name} — 내 설정 바꾸기`, onclick: () => calc(c, render) },
+              h('img', { src: faceOf(who(c)), alt: '' }), h('span', {}, c.name)),
+            h('button', { type: 'button', className: 'st-x', title: '비교에서 빼기', 'aria-label': `${c.name} 비교에서 빼기`, onclick: () => { cmp = cmp.filter(n => n !== c.name); changed() } }, '×')),
+          h('small', {}, `${POS[c.pos]}${c.kr ? '' : ' · 미출시'}`))),
+        two && h('th', { scope: 'col', title: `${list[0].name} − ${list[1].name}` }, '차이'))),
+      h('tbody', {}, COLS.map((k, j) => h('tr', {}, sortHead(k, j),
+        list.map(c => { const v = all.get(c)[j]; return h('td', { className: `q${grade[j](v)}${j >= D.stats.length ? ' sum' : ''}` }, many && v === best[j] ? '★ ' : '', num(v)) }),
+        two && delta(all.get(list[0])[j] - all.get(list[1])[j])))),
+      many && h('tfoot', {}, h('tr', {}, h('th', { scope: 'row', title: `스탯 ${D.stats.length}개 중 이 비교에서 가장 높은 것` }, '1위 스탯'),
+        list.map(c => h('td', {}, `${D.stats.filter((_, j) => all.get(c)[j] === best[j]).length}개`)), two && h('td'))),
+    ))
+  }
+  render()
+}
+
 $('#stamp').textContent = `${D.updatedAt} 기준 · 캐릭터 ${D.chars.length}명`
 $('#note').textContent = `${Object.entries(D.groups).map(([k, v]) => `${k} = ${v.join(' + ')}`).join(' · ')} · 오버롤 = 스탯 14개 합. ` +
   `색은 전체 ${D.chars.length}명(미출시 포함) 중 하위 · 상위 10 · 20 · 30%. 원본: VIPERS TNABR 캐릭터 스탯표(${D.source}) — 버그 · 건의는 오픈채팅방 바이퍼스৯ 에게.`
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; draw() })
 $('#bulk').onclick = bulk
+$('#cmp').onclick = compare
+$('#reset').onclick = () => {
+  if (!confirm(`내 설정 ${Object.keys(mine).length}명을 모두 지울까요? (기본 · 6돌로 돌아가요)`)) return
+  Object.keys(mine).forEach(k => delete mine[k])
+  save()
+  draw()
+}
 // 포지션 · 검색 · 미출시 필터는 전술판 · 티어표와 같은 것(같은 설정을 기억한다). 검색은 엑셀 이름 · 정식 이름 · 영문 이름으로
 mountFilters($('#filters'), D.chars.map(c => ({ c, name: c.name, short: who(c).name ?? '', en: who(c).en, pos: c.pos, server: c.kr ? 'kr' : 'cn' })), list => { shown = list; draw() })
