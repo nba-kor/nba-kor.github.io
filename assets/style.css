@@ -2117,7 +2117,17 @@ dialog, .ac-body { overscroll-behavior: contain; }
 .st-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .st-fld { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); min-width: 0; }
 .st-fld select { width: 100%; }
-.st-fld:nth-last-child(-n+3) { grid-column: 1 / -1; }   /* 잠재력 셋은 이름이 길어 한 줄씩 */
+/* 잠재력 — 색 타일 셋(누르면 잠재력 고르기 창) */
+.st-pots-fld { grid-column: 1 / -1; }
+.st-pots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.st-pot { --t: #ef4b2c; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; text-align: left; border-color: color-mix(in srgb, var(--t) 45%, transparent); }
+.st-pot.is-green { --t: #74cc10; } .st-pot.is-blue { --t: #66c8ff; }
+.st-pot img, .st-pot > i { width: 34px; height: 34px; flex: none; }
+.st-pot > i, .st-noicon { border: 1px dashed var(--line); border-radius: 50%; }
+.st-pot span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text); }
+.st-pot small { display: block; font-size: 11px; font-weight: 700; color: var(--t); }
+.st-potpick { width: min(560px, calc(100vw - 24px)); }
+.st-potpick .pt-pots { max-height: min(52vh, 470px); }
 .st-hint { margin: 10px 0; color: var(--muted); font-size: 12px; }
 .st-result { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .st-result :is(th, td) { padding: 4px 8px; text-align: right; border-bottom: 1px solid #2b344466; }
@@ -2155,4 +2165,5 @@ dialog, .ac-body { overscroll-behavior: contain; }
   .st-who img { width: 24px; height: 24px; }
   .st-calc { width: 100%; max-height: 92dvh; }
   .st-cmp .st-who img { display: none; }   /* 좁은 화면에선 열을 하나라도 더 */
+  .st-pots { grid-template-columns: 1fr; }
 }

@@ -112,9 +112,26 @@ function put(s, k, v) {
   else s[k] = k === 'lv' ? +v : v
 }
 const store = (c, s) => { if (Object.keys(s).length) mine[c.name] = s; else delete mine[c.name] }
-const formOf = (list, value, onchange) => h('form', { className: 'st-form', onsubmit: e => e.preventDefault() },
-  list.map(([k, name, opts]) => h('label', { className: 'st-fld' }, h('span', {}, name),
-    h('select', { name: k, onchange }, opts.map(([v, text]) => h('option', { value: v, selected: v === (value(k) ?? '') }, text))))))
+const iconOf = id => `/assets/potentials/${id}.png`
+const potOf = (col, n) => D.pots[col].find(([x]) => x === n)
+const POT_STATS = D.stats.filter(k => Object.values(D.pots).flat().some(([, b]) => b.some(([x]) => x === k)))
+const potText = (col, v) => v === KEEP ? '그대로' : potOf(col, v)?.[0] ?? '없음'
+/** 고르기 칸 묶음. 잠재력 셋은 숨은 칸 + 색 타일 — 타일을 누르면 잠재력 고르기 창. keep: 일괄 설정(「그대로」가 있다). 바꾼 뒤 form.sync() 로 타일을 다시 */
+function formOf(list, value, onchange, keep = false) {
+  const tiles = h('div', { className: 'st-pots' })
+  const form = h('form', { className: 'st-form', onsubmit: e => e.preventDefault() },
+    list.filter(([k]) => !D.pots[k]).map(([k, name, opts]) => h('label', { className: 'st-fld' }, h('span', {}, name),
+      h('select', { name: k, onchange }, opts.map(([v, text]) => h('option', { value: v, selected: v === (value(k) ?? '') }, text))))),
+    Object.keys(D.pots).map(col => h('input', { type: 'hidden', name: col, value: value(col) ?? '' })),
+    h('div', { className: 'st-fld st-pots-fld' }, h('span', {}, '잠재력 — 색마다 10칸 세트'), tiles))
+  const sync = () => tiles.replaceChildren(...Object.keys(D.pots).map(col => {
+    const v = form.elements[col].value, id = potOf(col, v)?.[2]
+    return h('button', { type: 'button', className: `st-pot is-${col}`, title: `${COLOR[col]} 잠재력 고르기`, onclick: () => potPicker(col, form, keep, () => { sync(); onchange?.() }) },
+      id ? h('img', { src: iconOf(id), alt: '' }) : h('i'), h('span', {}, h('small', {}, COLOR[col]), potText(col, v)))
+  }))
+  sync()
+  return Object.assign(form, { sync })
+}
 /** 창 틀 — 선수 메뉴(.pick-menu) 모양. 창 위에 창(비교 → 계산)도 된다 — 맨 위 것만 닫힌다 */
 function sheet(cls, ...kids) {
   const d = h('dialog', { className: `pick-menu st-calc ${cls}`, tabIndex: -1 }, ...kids)
@@ -136,12 +153,12 @@ function calc(c, after) {
     h('p', { className: 'st-hint' }, '잠재력은 한 색 10칸을 모두 그 잠재력(5레벨)으로 채운 값이에요. 고른 건 이 브라우저에 기억돼요.'),
     out,
     h('div', { className: 'st-actions' },
-      h('button', { type: 'button', onclick: () => { for (const el of form.elements) el.value = el.name === 'lv' ? '6' : ''; change() } }, '초기화'),
+      h('button', { type: 'button', onclick: () => { for (const el of form.elements) if (el.name) el.value = el.name === 'lv' ? '6' : ''; form.sync(); change() } }, '초기화'),
       h('button', { type: 'button', className: 'primary', onclick: () => d.close() }, '닫기')),
   )
   function change() {
     const s = {}
-    for (const el of form.elements) put(s, el.name, el.value)
+    for (const el of form.elements) if (el.name) put(s, el.name, el.value)
     store(c, s)
     save()
     result()
@@ -160,7 +177,7 @@ function calc(c, after) {
 /** 일괄 설정 창 — 지금 표에 보이는(필터한) 캐릭터 전부에. 「그대로」가 아닌 칸만 덮어쓴다 */
 function bulk() {
   const targets = shown.map(r => r.c), n = targets.length
-  const form = formOf(fields().map(([k, name, opts]) => [k, name, [[KEEP, '그대로'], ...opts]]), () => KEEP)
+  const form = formOf(fields().map(([k, name, opts]) => [k, name, [[KEEP, '그대로'], ...opts]]), () => KEEP, null, true)
   const done = () => { save(); mode = 'mine'; draw(); d.close() }
   const d = sheet('',
     h('div', { className: 'pm-head' }, h('div', {}, h('b', {}, '일괄 설정'), h('small', {}, `지금 표에 보이는 ${n}명에 한꺼번에 — 포지션 · 검색 · 미출시 필터로 고른다`))),
@@ -175,7 +192,7 @@ function bulk() {
       h('button', { type: 'button', className: 'primary', disabled: !n, onclick: () => {
         for (const c of targets) {
           const s = structuredClone(mine[c.name] ?? {})
-          for (const el of form.elements) if (el.value !== KEEP && (el.name !== 'partner' || !el.value || c.partners.includes(el.value))) put(s, el.name, el.value)
+          for (const el of form.elements) if (el.name && el.value !== KEEP && (el.name !== 'partner' || !el.value || c.partners.includes(el.value))) put(s, el.name, el.value)
           store(c, s)
         }
         done()
@@ -227,6 +244,44 @@ function compare() {
       many && h('tfoot', {}, h('tr', {}, h('th', { scope: 'row', title: `스탯 ${D.stats.length}개 중 이 비교에서 가장 높은 것` }, '1위 스탯'),
         list.map(c => h('td', {}, `${D.stats.filter((_, j) => all.get(c)[j] === best[j]).length}개`)), two && h('td'))),
     ))
+  }
+  render()
+}
+
+/** 잠재력 고르기 창 — 잠재력추천처럼 색 탭 · 옵션 필터 · 아이콘 목록. 색마다 하나를 고르면 그 색 10칸을 모두 그것으로(세트).
+ *  「확인」을 눌러야 form 의 숨은 칸에 들어간다. keep: 일괄 설정의 「그대로」 */
+function potPicker(start, form, keep, done) {
+  const pick = Object.fromEntries(Object.keys(D.pots).map(col => [col, form.elements[col].value]))
+  const stats = new Set()
+  let col = start
+  const body = h('div', { className: 'pt-picker' })
+  const d = sheet('st-potpick',
+    h('div', { className: 'pm-head' }, h('div', {}, h('b', {}, '잠재력 고르기'), h('small', {}, '색마다 하나 — 그 색 10칸을 모두 그 잠재력(5레벨)으로 채운 값이에요'))),
+    body,
+    h('div', { className: 'st-actions' }, h('button', { type: 'button', onclick: () => d.close() }, '취소'),
+      h('button', { type: 'button', className: 'primary', onclick: () => { for (const c in pick) form.elements[c].value = pick[c]; d.close(); done() } }, '확인')),
+  )
+  function render() {
+    const hit = ([, b]) => !stats.size || b.some(([k]) => stats.has(k))
+    const best = ([, b]) => Math.max(0, ...b.filter(([k]) => stats.has(k)).map(([, v]) => v))
+    const list = D.pots[col].filter(hit).sort((a, b) => best(b) - best(a))
+    const row = (v, icon, name, sub) => h('li', { className: pick[col] === v ? 'is-cur' : '' },
+      h('button', { type: 'button', className: 'pt-pot', 'aria-pressed': pick[col] === v, onclick: () => { pick[col] = v; render() } }, icon, h('span', {}, h('b', {}, name), h('small', {}, sub))))
+    body.className = `pt-picker is-${col}`
+    body.replaceChildren(
+      h('div', { className: 'pt-tabs', role: 'group', 'aria-label': '색깔' }, Object.keys(D.pots).map(c => h('button', {
+        type: 'button', className: `is-${c}`, 'aria-pressed': c === col, onclick: () => { col = c; render() },
+      }, `${COLOR[c]} ${pick[c] === KEEP ? '그대로' : pick[c] ? '10/10' : '0/10'}`))),
+      h('p', { className: 'pt-cur' }, h('b', {}, `${COLOR[col]} 10칸`), ` · ${potText(col, pick[col])}`),
+      h('div', { className: 'pt-stats', role: 'group', 'aria-label': '옵션 필터' }, POT_STATS.map(k => h('button', {
+        type: 'button', 'aria-pressed': stats.has(k), onclick: () => { stats.has(k) ? stats.delete(k) : stats.add(k); render() },
+      }, k)), stats.size > 0 && h('button', { type: 'button', className: 'pt-stats-clear', onclick: () => { stats.clear(); render() } }, '필터 해제')),
+      h('ul', { className: 'pt-pots' },
+        keep && row(KEEP, h('i', { className: 'pt-icon st-noicon' }), '그대로', '캐릭터마다 고른 걸 둬요'),
+        row('', h('i', { className: 'pt-icon st-noicon' }), '없음', `${COLOR[col]} 잠재력 없이`),
+        list.length ? list.map(([n, b, id]) => row(n, id ? h('img', { src: iconOf(id), alt: '', className: 'pt-icon', loading: 'lazy' }) : h('i', { className: 'pt-icon st-noicon' }), n,
+          b.map(([k, v]) => h('i', { className: stats.has(k) ? 'is-hit' : '' }, `${k} +${v}`))))
+          : h('li', { className: 'rc-muted' }, `${COLOR[col]}에는 이 옵션이 붙은 잠재력이 없어요`)))
   }
   render()
 }

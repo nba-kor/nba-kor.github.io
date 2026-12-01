@@ -87,10 +87,17 @@ def main(path):
         })
     wear = [[w, [bonus(pt.cell(r, hp[w]).value)[0] for r in range(3, 7)]] for w in WEAR]
 
+    # 잠재력 = [이름, 10칸 보너스, 아이콘 id] — 아이콘은 data/potentials.json(잠재력추천) 에서 이름(띄어쓰기 무시) · 색으로 찾는다
+    site = {re.sub(r'\s', '', p['name']): p for p in json.loads((ROOT / 'data' / 'potentials.json').read_text())['potentials']}
     pots = {}
     for color, dn in POT.items():
         sheet, ref = next(wb.defined_names[dn].destinations)
-        pots[color] = [[re.sub(r'\s*\(.*', '', c.value), bonus(c.value, 10)] for (c,) in wb[sheet][ref.replace('$', '')]]
+        pots[color] = []
+        for (c,) in wb[sheet][ref.replace('$', '')]:
+            name = re.sub(r'\s*\(.*', '', c.value)
+            p = site.get(re.sub(r'\s', '', name))
+            if not p or p['color'] != color: print(f'잠재력 아이콘을 못 찾음 — {name}({color}): data/potentials.json 의 이름 · 색을 확인')
+            pots[color].append([name, bonus(c.value, 10), p['id'] if p and p['color'] == color else None])
 
     check(fin, stats, chars, wear, pots, bonus)
     day = next(m for row in wb['안내'].iter_rows(values_only=True) for v in row if isinstance(v, str) and (m := re.search(r'(\d{4})/(\d\d)/(\d\d)', v)))
@@ -122,7 +129,7 @@ def check(ws, stats, chars, wear, pots, bonus):
                 v[b[0]] += b[1]
         for color, key in POT.items():
             if (got := ws.cell(r, h[key]).value):
-                for s, n in next(b for nm, b in pots[color] if got.startswith(nm)): v[s] += n
+                for s, n in next(b for nm, b, _ in pots[color] if got.startswith(nm)): v[s] += n
         want = [ws.cell(r, h['덩크'] + i).value for i in range(len(stats))]
         for s, n in c['breaks']: want[stats.index(s)] += n   # 엑셀은 기본을 6돌로 본다(위 설명)
         diff = [f'{s} {v[s]:g}≠{x:g}' for s, x in zip(stats, want) if round(v[s], 2) != round(x, 2)]
