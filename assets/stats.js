@@ -209,24 +209,48 @@ function compare() {
   const modes = MODES.map(([k, t]) => h('button', { type: 'button', onclick: () => { m = k; render() } }, t))
   const add = h('button', { type: 'button', onclick: () => picker(list => { cmp.push(...list.map(c => c.name)); changed() }) }, '+ 캐릭터 추가')
   const clear = h('button', { type: 'button', onclick: () => { cmp = []; changed() } }, '비우기')
+  const png = async () => { const cv = await drawCompare(data()); return new Promise(r => cv.toBlob(r, 'image/png')) }
+  const flash = (b, t) => { const was = b.textContent; b.textContent = t; setTimeout(() => { b.textContent = was }, 1500) }
+  // 클립보드에는 PNG 만 된다. 사파리는 누른 그 순간에 write 를 불러야 해서 그림은 Promise 로 넘긴다
+  const copy = h('button', { type: 'button', onclick: async () => {
+    if (!navigator.clipboard?.write || !window.ClipboardItem) return alert('이 브라우저는 그림 복사가 안 돼요 — 「이미지 저장」을 써 주세요')
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': png() })]); flash(copy, '복사했어요') }
+    catch (e) { console.warn(e); alert('그림을 복사하지 못했어요 — 「이미지 저장」을 써 주세요') }
+  } }, '이미지 복사')
+  const save = h('button', { type: 'button', onclick: async () => {
+    save.disabled = true
+    try {
+      const file = new File([await png()], `vipers-stats-compare-${D.updatedAt}.png`, { type: 'image/png' })
+      // 아이폰 · 아이패드는 받기가 파일 앱으로 가서, 공유창의 「이미지 저장」(사진 앱)으로. 막히면(누른 지 오래) 받기로
+      if (IOS && navigator.canShare?.({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); return } catch (e) { if (e.name === 'AbortError') return }
+      }
+      const a = h('a', { href: URL.createObjectURL(file), download: file.name })
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+    } finally { save.disabled = false }
+  } }, '이미지 저장')
   const d = sheet('st-cmp-box',
     h('div', { className: 'pm-head' }, h('div', {}, h('b', {}, '캐릭터 비교'), h('small', {}, '표에서 체크하거나 「+ 캐릭터 추가」로 — 몇 명이든'))),
     h('div', { className: 'st-cmp-bar' }, h('div', { className: 'pt-sort', role: 'group', 'aria-label': '보기' }, modes), add, clear),
     box,
     h('p', { className: 'st-hint' }, `★ = 이 비교에서 가장 높은 값 · 색 = 전체 ${D.chars.length}명 중 하위 · 상위 10 · 20 · 30%. 스탯 이름을 누르면 그 스탯 순으로, 캐릭터 이름을 누르면 그 캐릭터의 내 설정을 바꿔요.`),
-    h('div', { className: 'st-actions' }, h('button', { type: 'button', className: 'primary', onclick: () => d.close() }, '닫기')),
+    h('div', { className: 'st-actions' }, copy, save, h('span', { className: 'spacer' }), h('button', { type: 'button', className: 'primary', onclick: () => d.close() }, '닫기')),
   )
   function changed() { saveCmp(); draw(); render() }
-  function render() {
-    modes.forEach((b, i) => b.setAttribute('aria-pressed', MODES[i][0] === m))
-    clear.disabled = !cmp.length
+  /** 지금 보이는 비교 — 창과 그림이 같이 쓴다 */
+  function data() {
     const all = new Map(D.chars.map(c => [c, values(c, m)]))
-    const grade = grader([...all.values()])
     const list = cmp.map(n => byName.get(n))
     if (by != null) list.sort((a, b) => (all.get(a)[by] - all.get(b)[by]) * (down ? -1 : 1))
+    return { m, all, list, grade: grader([...all.values()]), best: COLS.map((_, j) => Math.max(...list.map(c => all.get(c)[j]))) }
+  }
+  function render() {
+    modes.forEach((b, i) => b.setAttribute('aria-pressed', MODES[i][0] === m))
+    clear.disabled = copy.disabled = save.disabled = !cmp.length
+    const { all, list, grade, best } = data()
     if (!list.length) return box.replaceChildren(h('p', { className: 'st-empty' }, '비교할 캐릭터가 없어요 — 표에서 캐릭터 앞 칸을 체크하거나 위에서 추가하세요'))
     const many = list.length > 1, two = list.length === 2
-    const best = COLS.map((_, j) => Math.max(...list.map(c => all.get(c)[j])))
     const sortHead = (text, j) => h('th', { scope: 'row', ...(by === j && j != null && { 'aria-sort': down ? 'descending' : 'ascending' }) },
       h('button', { type: 'button', onclick: () => { down = by === j ? !down : true; by = j; render() } }, text))
     box.replaceChildren(h('table', { className: 'st-table st-cmp' },
@@ -246,6 +270,89 @@ function compare() {
     ))
   }
   render()
+}
+
+// ---------------------------------------------------------------- 비교 그림 — 아레나 편성표 그림처럼 캔버스에 직접 그린다(얼굴 · 아이콘은 같은 도메인이라 캔버스가 더럽혀지지 않는다)
+
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+const Q_FILL = ['', '#da363340', '#db6d2840', '#d2992238', '#2ea04338', '#1f6feb40', '#8957e548']   // style.css 의 .q1~.q6 과 같은 색
+const Q_TEXT = ['#e6edf3', '#ffa198', '#ffc680', '#f2cc60', '#7ee787', '#79c0ff', '#d2a8ff']
+const FONT = '"Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif'
+const MODE_NAME = { base: '기본(명함)', full: '기본(풀돌)', mine: '내 설정' }
+const loadImg = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src })
+const lvText = (c, m) => m === 'base' ? '명함' : m === 'full' ? '6돌' : (mine[c.name]?.lv ?? 6) ? `${mine[c.name]?.lv ?? 6}돌` : '명함'
+
+/** 비교 창에 보이는 그대로(보기 · 열 순서) — 머리(얼굴 · 이름 · 포지션 · 돌파 · 내 설정이면 파트너와 잠재력 아이콘) · 스탯 줄 · 1위 스탯 · 둘이면 차이 */
+async function drawCompare({ m, all, list, grade, best }) {
+  const n = list.length, many = n > 1, two = n === 2
+  const PAD = 24, SW = 92, DW = 72, TOP = 82, HEAD = m === 'mine' ? 116 : 90, RH = 30
+  const CW = Math.max(116, (440 - PAD * 2 - SW - (two ? DW : 0)) / n)   // 적게 담아도 그림 너비 440 — 아래 안내가 잘리지 않게
+  const rows = [...COLS, ...(many ? ['1위 스탯'] : [])]
+  const W = PAD * 2 + SW + n * CW + (two ? DW : 0), H = TOP + HEAD + rows.length * RH + 72
+  const Z = Math.min(2, Math.sqrt(16e6 / (W * H)))   // ponytail: 캔버스 넓이 한계(iOS 약 1600만 px) — 많이 담으면 해상도를 낮춘다. 그래도 넘치면 나눠 그리기
+  const faces = await Promise.all(list.map(c => loadImg(faceOf(who(c)))))
+  const icons = await Promise.all(list.map(c => Promise.all(Object.keys(D.pots).map(col => {
+    const id = m === 'mine' && potOf(col, mine[c.name]?.[col])?.[2]
+    return id ? loadImg(iconOf(id)) : null
+  }))))
+  const cv = h('canvas', { width: Math.round(W * Z), height: Math.round(H * Z) }), g = cv.getContext('2d')
+  g.scale(Z, Z)
+  const rect = (x, y, w, hh, fill) => { g.fillStyle = fill; g.fillRect(x, y, w, hh) }
+  /** 글자 — 넘치면 … 으로 줄이고, 쓴 너비를 돌려준다 */
+  const text = (s, x, y, size, color, weight = 400, align = 'left', max = 1e4) => {
+    g.font = `${weight} ${size}px ${FONT}`
+    g.fillStyle = color
+    g.textAlign = align
+    let t = String(s)
+    if (g.measureText(t).width > max) { while (t && g.measureText(`${t}…`).width > max) t = t.slice(0, -1); t += '…' }
+    g.fillText(t, x, y)
+    return g.measureText(t).width
+  }
+  const colX = i => PAD + SW + i * CW
+
+  rect(0, 0, W, H, '#0d1117')
+  const w = text('VIPERS', PAD, 42, 24, '#f5a623', 800)
+  text('캐릭터 비교', PAD + w + 10, 42, 20, '#e6edf3', 700)
+  text(`${MODE_NAME[m]} · ${n}명 · ${D.updatedAt} 스탯표 기준`, PAD, 66, 13, '#8b97a8')
+  rect(PAD, TOP, W - PAD * 2, HEAD + rows.length * RH, '#161b22')
+  rect(PAD, TOP, W - PAD * 2, HEAD, '#1c2230')
+
+  list.forEach((c, i) => {
+    const cx = colX(i) + CW / 2
+    g.save(); g.beginPath(); g.arc(cx, TOP + 30, 21, 0, Math.PI * 2); g.fillStyle = '#0b0f16'; g.fill(); g.clip()
+    if (faces[i]) g.drawImage(faces[i], cx - 21, TOP + 9, 42, 42)
+    g.restore()
+    text(c.name, cx, TOP + 70, 14, '#e6edf3', 700, 'center', CW - 10)
+    const p = m === 'mine' && mine[c.name]?.partner
+    text([POS[c.pos], lvText(c, m), p && `파트너 ${p}`].filter(Boolean).join(' · '), cx, TOP + 86, 11, '#8b97a8', 500, 'center', CW - 8)
+    if (m === 'mine') icons[i].forEach((img, k) => {
+      const x = cx - 37 + k * 26
+      if (img) g.drawImage(img, x, TOP + 94, 22, 22)
+      else { g.beginPath(); g.arc(x + 11, TOP + 105, 10, 0, Math.PI * 2); g.strokeStyle = '#2b3444'; g.stroke() }
+    })
+  })
+  if (two) text('차이', colX(2) + DW / 2, TOP + HEAD / 2 + 5, 12, '#8b97a8', 600, 'center')
+
+  rows.forEach((k, j) => {
+    const y = TOP + HEAD + j * RH, sum = j >= D.stats.length
+    rect(PAD, y, W - PAD * 2, 1, j === D.stats.length || j === COLS.length ? '#2b3444' : '#2b344466')
+    text(k, PAD + 10, y + 20, 12.5, sum ? '#e6edf3' : '#8b97a8', sum ? 700 : 600)
+    list.forEach((c, i) => {
+      if (j === COLS.length) return text(`${D.stats.filter((_, s) => all.get(c)[s] === best[s]).length}개`, colX(i) + CW / 2, y + 20, 13, '#e6edf3', 700, 'center')
+      const v = all.get(c)[j], q = grade[j](v), top = many && v === best[j]
+      if (q) rect(colX(i), y + 1, CW, RH - 1, Q_FILL[q])
+      text(`${top ? '★ ' : ''}${num(v)}`, colX(i) + CW / 2, y + 20, 13.5, Q_TEXT[q], sum || top ? 700 : 500, 'center')
+    })
+    if (two && j < COLS.length) {
+      const dv = Math.round((all.get(list[0])[j] - all.get(list[1])[j]) * 10) / 10
+      text(dv ? `${dv > 0 ? '+' : ''}${dv}` : '0', colX(2) + DW / 2, y + 20, 13, dv > 0 ? '#7ee787' : dv < 0 ? '#ffa198' : '#8b97a8', 600, 'center')
+    }
+  })
+  rect(PAD + SW - 1, TOP, 1, HEAD + rows.length * RH, '#2b3444')
+  text('★ = 이 비교에서 가장 높은 값', PAD, H - 40, 11.5, '#8b97a8')
+  text(`색 = 전체 ${D.chars.length}명 중 하위 · 상위 10 · 20 · 30%`, PAD, H - 21, 11.5, '#8b97a8')
+  text('nba-kor.github.io/stats', W - PAD, H - 40, 11.5, '#8b97a8', 600, 'right')
+  return cv
 }
 
 /** 잠재력 고르기 창 — 잠재력추천처럼 색 탭 · 옵션 필터 · 아이콘 목록. 색마다 하나를 고르면 그 색 10칸을 모두 그것으로(세트).
