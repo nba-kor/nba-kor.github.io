@@ -2095,9 +2095,8 @@ dialog, .ac-body { overscroll-behavior: contain; }
 .st-table :is(th, td) { padding: 5px 7px; text-align: center; white-space: nowrap; border-bottom: 1px solid #2b344466; }
 .st-table thead th { position: sticky; top: 0; z-index: 1; background: var(--panel-2); border-bottom-color: var(--line); color: var(--muted); font-size: 12px; font-weight: 600; }
 .st-table thead button { padding: 2px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; }
-.st-table thead button:hover, .st-table th[aria-sort] button { color: var(--text); }
-.st-table th[aria-sort="descending"] button::after { content: " ▼"; font-size: 9px; }
-.st-table th[aria-sort="ascending"] button::after { content: " ▲"; font-size: 9px; }
+.st-table thead button:hover, .st-table button[data-sort] { color: var(--text); }
+.st-table button[data-sort]::after { content: " " attr(data-sort); font-size: 9.5px; color: var(--accent); }   /* ▼1 · ▲2 — 화살표 + 여럿이면 순위 */
 .st-table :is(thead th:first-child, tbody th) { position: sticky; left: 0; z-index: 2; text-align: left; background: var(--panel); border-right: 1px solid var(--line); }
 .st-table thead th:first-child { z-index: 3; background: var(--panel-2); }
 .st-table tbody tr:hover :is(th, td:not([class*="q"]), td.q0) { background: var(--panel-2); }
@@ -2111,6 +2110,9 @@ dialog, .ac-body { overscroll-behavior: contain; }
 .st-who.set span::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--accent); vertical-align: 2px; }   /* 내 설정이 있는 캐릭터 */
 .st-empty { padding: 28px !important; color: var(--muted); }
 .st-pick { width: 15px; height: 15px; margin: 0 7px 0 0; vertical-align: middle; accent-color: var(--accent); cursor: pointer; }
+.st-sorts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 2px 8px; font-size: 12.5px; color: var(--muted); }
+.st-sorts b { color: var(--text); font-weight: 600; }
+.st-sorts button { padding: 3px 10px; font-size: 12px; }
 .st-note { margin: 10px 2px 0; color: var(--muted); font-size: 12px; }
 /* 최종 스탯 계산 창 — 선수 메뉴(.pick-menu) 틀에 고르기 칸 + 결과 표 */
 .st-calc { width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; }
@@ -2146,7 +2148,6 @@ dialog, .ac-body { overscroll-behavior: contain; }
 .st-cmp-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
 .st-cmp-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .st-cmp tbody th button, .st-cmp thead th:first-child button { padding: 2px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; }
-.st-cmp tbody th[aria-sort] button { color: var(--text); }
 .st-cmp tfoot :is(th, td) { padding: 6px 7px; font-size: 12px; font-weight: 700; border-top: 1px solid var(--line); }
 .st-cmp tfoot th { position: sticky; left: 0; background: var(--panel); text-align: left; color: var(--muted); border-right: 1px solid var(--line); }
 .st-cmp thead small { display: block; margin-top: 2px; color: var(--muted); font-size: 10.5px; font-weight: 500; }

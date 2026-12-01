@@ -58,16 +58,32 @@ function grader(all) {
   })
 }
 
-let mode = 'base', sortBy = null, desc = true, shown = []   // sortBy: null = 엑셀 순서, -1 = 이름, 0.. = COLS 열
+let mode = 'base', sorts = [], shown = []   // sorts: [{ j, desc }] 앞이 1순위 — j: -1 = 이름, 0.. = COLS 열. 비면 엑셀 순서
+const arrow = desc => desc ? '▼' : '▲'
+const sortName = j => j < 0 ? '캐릭터' : COLS[j]
+/** 열 머리를 누를 때마다 정렬 안 함 → 첫 방향(숫자는 큰 순, 이름은 가나다) → 반대 → 안 함. 먼저 누른 열이 1순위, 다음이 2순위… */
+function cycle(j) {
+  const first = j !== -1, s = sorts.find(x => x.j === j)
+  if (!s) sorts.push({ j, desc: first })
+  else if (s.desc === first) s.desc = !first
+  else sorts = sorts.filter(x => x !== s)
+}
 function draw() {
   const rows = new Map(D.chars.map(c => [c, values(c)]))
   const grade = grader([...rows.values()])
   const list = shown.map(r => r.c)
-  if (sortBy === -1) list.sort((a, b) => a.name.localeCompare(b.name, 'ko') * (desc ? -1 : 1))
-  else if (sortBy != null) list.sort((a, b) => (rows.get(a)[sortBy] - rows.get(b)[sortBy]) * (desc ? -1 : 1))
+  const by = ({ j, desc }) => (a, b) => (j < 0 ? a.name.localeCompare(b.name, 'ko') : rows.get(a)[j] - rows.get(b)[j]) * (desc ? -1 : 1)
+  const keys = sorts.map(by)
+  if (keys.length) list.sort((a, b) => { for (const k of keys) { const r = k(a, b); if (r) return r } return 0 })   // 다 같으면 엑셀 순서(sort 는 안정적)
 
-  const head = (text, j, title) => h('th', { scope: 'col', title: title ?? '', ...(sortBy === j && { 'aria-sort': desc ? 'descending' : 'ascending' }) },
-    h('button', { type: 'button', onclick: () => { desc = sortBy === j ? !desc : j !== -1; sortBy = j; draw() } }, text))
+  const head = (text, j, title) => {
+    const i = sorts.findIndex(x => x.j === j), s = sorts[i]
+    return h('th', { scope: 'col', title: title ?? '', ...(i === 0 && { 'aria-sort': s.desc ? 'descending' : 'ascending' }) },
+      h('button', { type: 'button', ...(s && { 'data-sort': `${arrow(s.desc)}${sorts.length > 1 ? i + 1 : ''}` }), onclick: () => { cycle(j); draw() } }, text))
+  }
+  $('#sorts').hidden = !sorts.length
+  $('#sorts').replaceChildren(h('span', {}, '정렬'), ...sorts.map((x, i) => h('b', {}, `${i + 1}순위 ${sortName(x.j)} ${arrow(x.desc)}`)),
+    h('button', { type: 'button', onclick: () => { sorts = []; draw() } }, '정렬 초기화'))
   const nameHead = head('캐릭터', -1)
   const picked = list.filter(c => cmp.includes(c.name)).length
   nameHead.prepend(h('input', { type: 'checkbox', className: 'st-pick', 'aria-label': '보이는 캐릭터 모두 비교에 담기', title: '보이는 캐릭터 모두 비교에 담기',
@@ -251,8 +267,11 @@ function compare() {
     const { all, list, grade, best } = data()
     if (!list.length) return box.replaceChildren(h('p', { className: 'st-empty' }, '비교할 캐릭터가 없어요 — 표에서 캐릭터 앞 칸을 체크하거나 위에서 추가하세요'))
     const many = list.length > 1, two = list.length === 2
-    const sortHead = (text, j) => h('th', { scope: 'row', ...(by === j && j != null && { 'aria-sort': down ? 'descending' : 'ascending' }) },
-      h('button', { type: 'button', onclick: () => { down = by === j ? !down : true; by = j; render() } }, text))
+    const sortHead = (text, j) => h('th', { scope: 'row', ...(by === j && { 'aria-sort': down ? 'descending' : 'ascending' }) },
+      h('button', { type: 'button', ...(by === j && { 'data-sort': arrow(down) }), onclick: () => {   // 큰 순 → 작은 순 → 담은 순서
+        if (by !== j) { by = j; down = true } else if (down) down = false; else by = null
+        render()
+      } }, text))
     box.replaceChildren(h('table', { className: 'st-table st-cmp' },
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, h('button', { type: 'button', title: '담은 순서로', onclick: () => { by = null; render() } }, '스탯')),
         list.map(c => h('th', { scope: 'col' },
@@ -368,12 +387,14 @@ function potPicker(start, form, keep, done) {
     h('div', { className: 'st-actions' }, h('button', { type: 'button', onclick: () => d.close() }, '취소'),
       h('button', { type: 'button', className: 'primary', onclick: () => { for (const c in pick) form.elements[c].value = pick[c]; d.close(); done() } }, '확인')),
   )
-  function render() {
+  /** keep: 잠재력을 고른 것뿐이면 목록이 다시 만들어져도 스크롤 · 포커스를 그 자리에 */
+  function render(keep) {
+    const top = keep ? body.querySelector('.pt-pots')?.scrollTop : 0
     const hit = ([, b]) => !stats.size || b.some(([k]) => stats.has(k))
     const best = ([, b]) => Math.max(0, ...b.filter(([k]) => stats.has(k)).map(([, v]) => v))
     const list = D.pots[col].filter(hit).sort((a, b) => best(b) - best(a))
     const row = (v, icon, name, sub) => h('li', { className: pick[col] === v ? 'is-cur' : '' },
-      h('button', { type: 'button', className: 'pt-pot', 'aria-pressed': pick[col] === v, onclick: () => { pick[col] = v; render() } }, icon, h('span', {}, h('b', {}, name), h('small', {}, sub))))
+      h('button', { type: 'button', className: 'pt-pot', 'aria-pressed': pick[col] === v, onclick: () => { pick[col] = v; render(true) } }, icon, h('span', {}, h('b', {}, name), h('small', {}, sub))))
     body.className = `pt-picker is-${col}`
     body.replaceChildren(
       h('div', { className: 'pt-tabs', role: 'group', 'aria-label': '색깔' }, Object.keys(D.pots).map(c => h('button', {
@@ -389,6 +410,10 @@ function potPicker(start, form, keep, done) {
         list.length ? list.map(([n, b, id]) => row(n, id ? h('img', { src: iconOf(id), alt: '', className: 'pt-icon', loading: 'lazy' }) : h('i', { className: 'pt-icon st-noicon' }), n,
           b.map(([k, v]) => h('i', { className: stats.has(k) ? 'is-hit' : '' }, `${k} +${v}`))))
           : h('li', { className: 'rc-muted' }, `${COLOR[col]}에는 이 옵션이 붙은 잠재력이 없어요`)))
+    if (keep) {
+      body.querySelector('.pt-pots').scrollTop = top
+      body.querySelector('.is-cur .pt-pot')?.focus({ preventScroll: true })
+    }
   }
   render()
 }
