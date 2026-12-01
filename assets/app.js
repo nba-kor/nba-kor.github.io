@@ -191,7 +191,7 @@ export function pickMenu(p, title, items, detail) {
   d.focus()   // 첫 항목에 포커스 테두리가 생기면 이미 고른 것처럼 보인다
 }
 
-/** 상단 네비게이션 + 데이터 갱신일 표시. 머리 메뉴는 data-group(전략·공략 = 전술판 · 티어표 · 조합표 · 잠재력추천, 커뮤니티 = 영상 자료실 · 향우회 · 게임들)에 든 페이지에서도 켜진다 */
+/** 상단 네비게이션 + 데이터 갱신일 표시. 머리 메뉴는 data-group(전략·공략 = 전술판 · 티어표 · 조합표 · 잠재력추천 · 스탯표, 커뮤니티 = 영상 자료실 · 향우회 · 게임들)에 든 페이지에서도 켜진다 */
 export function mountTop(current, updatedAt) {
   const el = document.querySelector('.stamp')   // 홈 맨 아래
   if (el && updatedAt) el.textContent = `선수 데이터 ${updatedAt} 기준`

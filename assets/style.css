@@ -2075,3 +2075,61 @@ dialog, .ac-body { overscroll-behavior: contain; }
   .slam-btns { grid-template-columns: repeat(2, 54px); gap: 8px; }
   .slam-btns button { width: 54px; height: 54px; font-size: 12px; }
 }
+
+/* ---------- 스탯표 (/stats/, assets/stats.js) — 열마다 하위 · 상위 10 · 20 · 30% 를 엑셀처럼 색으로 ---------- */
+.st { max-width: 1440px; }
+.st .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.st .filters input[type="search"] { flex: 1; min-width: 110px; }
+.st-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.st-legend { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; font-size: 11.5px; }
+.st-legend i { font-style: normal; padding: 2px 7px; border-radius: 5px; }
+.q1 { background: #da363340; color: #ffa198; }
+.q2 { background: #db6d2840; color: #ffc680; }
+.q3 { background: #d2992238; color: #f2cc60; }
+.q4 { background: #2ea04338; color: #7ee787; }
+.q5 { background: #1f6feb40; color: #79c0ff; }
+.q6 { background: #8957e548; color: #d2a8ff; }
+.st-wrap { overflow: auto; max-height: calc(100dvh - 120px); border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.st-table { border-collapse: separate; border-spacing: 0; min-width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.st-table :is(th, td) { padding: 5px 7px; text-align: center; white-space: nowrap; border-bottom: 1px solid #2b344466; }
+.st-table thead th { position: sticky; top: 0; z-index: 1; background: var(--panel-2); border-bottom-color: var(--line); color: var(--muted); font-size: 12px; font-weight: 600; }
+.st-table thead button { padding: 2px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; }
+.st-table thead button:hover, .st-table th[aria-sort] button { color: var(--text); }
+.st-table th[aria-sort="descending"] button::after { content: " ▼"; font-size: 9px; }
+.st-table th[aria-sort="ascending"] button::after { content: " ▲"; font-size: 9px; }
+.st-table :is(thead th:first-child, tbody th) { position: sticky; left: 0; z-index: 2; text-align: left; background: var(--panel); border-right: 1px solid var(--line); }
+.st-table thead th:first-child { z-index: 3; background: var(--panel-2); }
+.st-table tbody tr:hover :is(th, td:not([class*="q"]), td.q0) { background: var(--panel-2); }
+.st-table td.sum { font-weight: 700; }
+.st-table td.sum:nth-child(17) { border-left: 1px solid var(--line); }   /* 오버롤부터 합계 */
+.st-table .pos { font-size: 10px; font-weight: 800; color: #06121f; border-radius: 4px; padding: 1px 5px; }
+.st-who { display: flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; }
+.st-who:hover span { color: var(--accent); }
+.st-who img { width: 28px; height: 28px; border-radius: 50%; background: #0b0f16; flex: none; }
+.st-who small { font-size: 9.5px; color: var(--accent); font-weight: 600; }
+.st-who.set span::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--accent); vertical-align: 2px; }   /* 내 설정이 있는 캐릭터 */
+.st-empty { padding: 28px !important; color: var(--muted); }
+.st-note { margin: 10px 2px 0; color: var(--muted); font-size: 12px; }
+/* 최종 스탯 계산 창 — 선수 메뉴(.pick-menu) 틀에 고르기 칸 + 결과 표 */
+.st-calc { width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; }
+.st-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.st-fld { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); min-width: 0; }
+.st-fld select { width: 100%; }
+.st-fld:nth-last-child(-n+3) { grid-column: 1 / -1; }   /* 잠재력 셋은 이름이 길어 한 줄씩 */
+.st-hint { margin: 10px 0; color: var(--muted); font-size: 12px; }
+.st-result { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.st-result :is(th, td) { padding: 4px 8px; text-align: right; border-bottom: 1px solid #2b344466; }
+.st-result :is(thead th, tbody th) { color: var(--muted); font-weight: 600; }
+.st-result :is(thead th:first-child, tbody th) { text-align: left; }
+.st-result tr.sum :is(th, td) { color: var(--text); font-weight: 700; }
+.st-result tbody tr:nth-child(15) :is(th, td) { border-top: 1px solid var(--line); }
+.st-result .up { color: #7ee787; }
+.st-result .down { color: #ffa198; }
+.st-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.st-actions button { min-height: 40px; min-width: 88px; }
+@media (max-width: 560px) {
+  .st-table { font-size: 12px; }
+  .st-table :is(th, td) { padding: 4px 5px; }
+  .st-who img { width: 24px; height: 24px; }
+  .st-calc { width: 100%; max-height: 92dvh; }
+}

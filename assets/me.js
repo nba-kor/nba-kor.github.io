@@ -1,8 +1,8 @@
 // 마이페이지 — 프로필(표시 이름 · 마이크) · 게임 계정 · 보유 캐릭터 · 아레나 신청 이력 · 로그인 연결(카카오 연결 · 해제) · 탈퇴 · (관리자) 숨긴 메뉴 · (마스터) 사이트 접근 비밀번호 · 변경 기록
-import { mountTop, copyLink } from './app.js?v=f44b46d8'
+import { mountTop, copyLink } from './app.js?v=21e084d3'
 import { api, session, hasProvider, linkKakao, unlinkKakao, withdraw, saveGate, chooseLogin, KAKAO_SVG, DISCORD_SVG } from './auth.js?v=653410db'
-import { $, h, loadData, startAuth, auth, me } from './board.js?v=9a40ea1b'
-import { accountsOf, accountRow, editAccount, applyEdit, personFields, saveProfile, arenaCfg, weekLabel } from './profile.js?v=436f20cc'
+import { $, h, loadData, startAuth, auth, me } from './board.js?v=3b429456'
+import { accountsOf, accountRow, editAccount, applyEdit, personFields, saveProfile, arenaCfg, weekLabel } from './profile.js?v=a6dbb092'
 
 await loadData()
 mountTop('/me/')

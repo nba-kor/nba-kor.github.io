@@ -14,6 +14,7 @@
 | `/tiers/` | `tiers/index.html` | **티어표** — S~D 프리셋에 선수를 드래그, 티어 추가/이름 변경, 링크 공유. 올리면 「모두의 티어표」(`?list`, 최신순 · 추천순) 게시판에 뜨고 추천 · 댓글 · 가져오기([티어표 게시판](#티어표-게시판)) |
 | `/combos/` | `combos/index.html` | **조합표** — 선수 3명 조합 게시판. 선수마다 잠재력추천 빌드를 참고로 붙이고, 상대하기 편한/힘든 캐릭터와 조합(3명 세트)을 고른다. 추천 · 댓글([조합표](#조합표)) |
 | `/potentials/` | `potentials/index.html` | **잠재력추천** — 빨강 · 초록 · 파랑 30칸 잠재력 빌드 게시판. 추천 캐릭터 · 포지션 필터, 추천 · 댓글(디스코드 · 카카오 로그인). API 는 팀원모집 함수를 같이 쓴다([잠재력추천](#잠재력추천)) |
+| `/stats/` | `stats/index.html` | **스탯표** — 바이퍼스 캐릭터 스탯표 엑셀을 옮긴 표. 50레벨 기본 스탯 14종 + 오버롤 · 공격력 · 수비력 · 운동능력, 열 머리로 정렬, 열마다 하위 · 상위 10 · 20 · 30% 색. 캐릭터를 누르면 돌파 · 파트너 · 의상 · 잠재력을 골라 최종 스탯 계산(이 브라우저에 기억, 「내 설정 반영」 으로 표 전체에)([스탯표](#스탯표)) |
 | `/videos/` | `videos/index.html` | **영상** — 유튜브 링크 게시판. 분류(강의 · 하이라이트 · 공략 · 매드무비 · 기타) · 캐릭터 필터, 추천 · 댓글 · 카톡 공유. 최신 강의는 홈에도 뜬다 |
 | `/club/` | `club/index.html` | **향우회** — 캐릭터별 커뮤니티 게시판. 분류(질문답변 · 꿀팁공유 · 자유) · 답변 상태 · 캐릭터 필터(기본 전체 최신순), 추천 · 댓글. 질문은 쓴 사람이 댓글 하나를 채택하면 답변완료 · 답한 사람 내공 +10, 내공 랭킹 탭(전체 · 캐릭터마다), 내 글에 달린 댓글 알림 탭(윈도우 알림 켜기)([향우회](#향우회)) |
 | `/recruit/` | `recruit/index.html` | **팀원모집**(메뉴에서 숨김 — 마이페이지의 관리자 메뉴에서만 링크, 주소로는 누구나 · `noindex`) — 디스코드 · 카카오 로그인 또는 비회원 · 방 만들기·가입(TNAB 봇과 같은 목록) · 팀장이 팀원 직접 추가, 디스코드 알림 + 빈 음성채널 배정, 카카오톡 공유, 3시간 뒤 자동 삭제 |
@@ -746,6 +747,30 @@ supabase/migrations/20260928000000_potentials.sql  potential_builds · potential
 
 처음 운영에 올릴 때: 마이그레이션을 SQL Editor 에 붙여 넣어 Run → 함수 배포 → main 푸시.
 
+## 스탯표
+
+바이퍼스가 오픈채팅방에 올리는 엑셀(`TNABR_덩크시티_스탯표_<시즌>_<날짜>.xlsx`)을 그대로 옮긴다. 서버 없이 정적 파일만.
+
+```
+stats/index.html        화면 (정적)
+assets/stats.js         표(정렬 · 필터 · 색) · 최종 스탯 계산 창. 고른 설정은 localStorage dc.stats(캐릭터 이름 → 돌파 · 파트너 · 의상 · 잠재력)
+data/stats.json         자동 생성 — 직접 고치지 않는다
+tools/update-stats.py   엑셀 → data/stats.json
+```
+
+새 엑셀이 오면:
+
+```sh
+uv run --no-project --with openpyxl python tools/update-stats.py "/mnt/c/Users/<나>/…/TNABR_덩크시티_스탯표_S2.5_261201.xlsx"
+node tools/stamp-assets.mjs   # stats.js 를 고쳤을 때만
+```
+
+읽는 시트는 기본스탯 · 파트너,돌파,의상 · 잠재(엑셀의 이름 정의 `빨강잠재` · `초록잠재` · `파랑잠재`) · 안내(기준일). Top5 는 표 정렬로 대신한다.
+최종 스탯 = 기본(엑셀 계산식상 6돌) − 아직 안 뚫은 돌파 + 파트너 +5 + 의상 + 잠재력 이름 괄호 속 수치 × 10(한 색 10칸을 모두 그 잠재력으로).
+스크립트가 엑셀 최종스탯 시트에 골라 둔 값으로 같은 계산을 해 엑셀과 다른 캐릭터를 찍는다 — S2.5 엑셀은 수식 세 곳이 잠재력 이름과 달라
+(골밑 지배의 덩크 +3 이 점프에, 플로어 제너럴의 패스 +6 이 +3, 은밀한 지원에 없는 드리블 +6) 맥다이스 한 명이 찍힌다. 화면은 이름(= `data/potentials.json`) 쪽을 따른다.
+얼굴은 `data/players.json` · `upcoming.json` 의 짧은 이름 · 이름 · 별명으로 찾고, 못 찾으면 스크립트가 알려 준다 — 스크립트 맨 위 `ALIAS` 에 더한다.
+
 ## 영상
 
 유튜브 링크 게시판. 잠재력추천과 같은 게시판 코드를 쓴다 — 서버는 `server/index.mjs` 의 `BOARDS`(게시판마다 표 이름 · 글 검증 · 필터),
@@ -873,8 +898,8 @@ GitHub Pages 는 모든 파일에 `Cache-Control: max-age=600` 만 준다. 그�
 
 | 대상 | 파일 |
 | --- | --- |
-| 페이지 | `index.html`, `tactics/index.html`, `tiers/index.html`, `recruit/index.html`, `potentials/index.html`, `videos/index.html`, `combos/index.html`, `me/index.html`, `arena/index.html`, `arena/plan/index.html`, `discord/index.html` |
-| 자원 | `assets/style.css`, `app.js`, `auth.js`, `board.js`, `profile.js`, `court.js`, `tactics.js`, `tiers.js`, `recruit.js`, `potentials.js`, `videos.js`, `combos.js`, `me.js`, `arena.js` |
+| 페이지 | `index.html`, `tactics/index.html`, `tiers/index.html`, `recruit/index.html`, `potentials/index.html`, `videos/index.html`, `combos/index.html`, `me/index.html`, `arena/index.html`, `arena/plan/index.html`, `discord/index.html`, `stats/index.html` |
+| 자원 | `assets/style.css`, `app.js`, `auth.js`, `board.js`, `profile.js`, `court.js`, `tactics.js`, `tiers.js`, `recruit.js`, `potentials.js`, `videos.js`, `combos.js`, `me.js`, `arena.js`, `stats.js` |
 
 다른 스크립트가 import 하는 모듈은 import 구문에도 버전이 박히고, 그걸 박은 결과로 다시 해시를 낸다.
 `app.js` → `court.js` → `tactics.js` · `recruit.js` (그리고 `app.js` → `board.js` → `tiers.js` · `profile.js` → `me.js` · `arena.js`) 순으로 번지므로
