@@ -1,5 +1,5 @@
 // 스탯표 — 바이퍼스 스탯표 엑셀을 옮긴 data/stats.json(tools/update-stats.py 가 만든다)을 정렬 · 필터되는 표로 보인다.
-// 캐릭터를 누르면 돌파 · 파트너 · 의상 · 잠재력을 골라 최종 스탯을 계산하고(엑셀의 최종스탯 시트), 고른 건 이 브라우저에 기억한다
+// 캐릭터를 누르면 돌파 · 파트너 · 의상 · 잠재력을 골라 최종 스탯을 계산하고(엑셀의 최종스탯 시트), 고른 건 이 브라우저에 기억한다. 「일괄 설정」은 보이는 캐릭터 전부에 같은 걸
 import { loadPlayers, mountTop, mountFilters, faceOf, POS } from './app.js?v=21e084d3'
 import { h, $, startAuth } from './board.js?v=3b429456'
 
@@ -70,42 +70,63 @@ function draw() {
   })
 }
 
+const KEEP = '*'   // 일괄 설정의 「그대로」 — 캐릭터마다 고른 걸 둔다
+const PARTNERS = D.stats.filter(k => D.chars.some(c => c.partners.includes(k)))
+/** 고르기 칸 [설정 키, 이름, 보기] — c 가 없으면 일괄 설정(돌파 보너스는 캐릭터마다 달라 숫자만, 파트너는 모든 캐릭터 것) */
+const fields = c => [
+  ['lv', '돌파', [['0', '명함'], ...[1, 2, 3, 4, 5, 6].map(i => [String(i), c ? `${i}돌 · ${label(c.breaks[i - 1])}` : `${i}돌`])]],
+  ['partner', c ? '파트너' : '파트너 (있는 캐릭터만)', [['', '없음'], ...(c?.partners ?? PARTNERS).map(k => [k, `${k}+5`])]],
+  ...D.wear.map(([w, opts]) => [`wear:${w}`, w, [['', '없음'], ...opts.map(o => [label(o), label(o)])]]),
+  ...Object.entries(D.pots).map(([col, list]) => [col, `${COLOR[col]} 잠재력`, [['', '없음'], ...list.map(([n, b]) => [n, `${n} (${b.map(label).join(' ')})`])]]),
+]
+const get = (s, k) => k === 'lv' ? String(s.lv ?? 6) : k.startsWith('wear:') ? s.wear?.[k.slice(5)] : s[k]
+/** 고르기 칸 하나를 설정에 — 기본값(6돌 · 없음)은 적지 않는다 */
+function put(s, k, v) {
+  if (k.startsWith('wear:')) {
+    s.wear = { ...s.wear }
+    if (v) s.wear[k.slice(5)] = v; else delete s.wear[k.slice(5)]
+    if (!Object.keys(s.wear).length) delete s.wear
+  } else if (k === 'lv' ? v === '6' : !v) delete s[k]
+  else s[k] = k === 'lv' ? +v : v
+}
+const store = (c, s) => { if (Object.keys(s).length) mine[c.name] = s; else delete mine[c.name] }
+const formOf = (list, value, onchange) => h('form', { className: 'st-form', onsubmit: e => e.preventDefault() },
+  list.map(([k, name, opts]) => h('label', { className: 'st-fld' }, h('span', {}, name),
+    h('select', { name: k, onchange }, opts.map(([v, text]) => h('option', { value: v, selected: v === (value(k) ?? '') }, text))))))
+/** 창 틀 — 선수 메뉴(.pick-menu) 모양 */
+function sheet(...kids) {
+  const d = h('dialog', { className: 'pick-menu st-calc', tabIndex: -1 }, ...kids)
+  d.onclick = e => { if (e.target === d) d.close() }   // 바깥(backdrop) 누르면 닫기
+  d.onclose = () => d.remove()
+  document.body.append(d)
+  d.showModal()
+  d.focus()   // 첫 칸에 포커스 테두리가 생기면 이미 고른 것처럼 보인다(pickMenu 와 같다)
+  return d
+}
+
 /** 최종 스탯 계산 창 */
 function calc(c) {
-  const s = mine[c.name] ?? {}
-  const sel = (name, opts, value) => h('label', { className: 'st-fld' }, h('span', {}, name),
-    h('select', { name, onchange: change }, opts.map(([v, text]) => h('option', { value: v, selected: v === (value ?? '') }, text))))
-  const form = h('form', { className: 'st-form', onsubmit: e => e.preventDefault() },
-    sel('돌파', [['0', '명함'], ...c.breaks.map((b, i) => [String(i + 1), `${i + 1}돌 · ${label(b)}`])], String(s.lv ?? 6)),
-    sel('파트너', [['', '없음'], ...c.partners.map(k => [k, `${k}+5`])], s.partner),
-    D.wear.map(([w, opts]) => sel(w, [['', '없음'], ...opts.map(o => [label(o), label(o)])], s.wear?.[w])),
-    Object.entries(D.pots).map(([col, list]) => sel(`${COLOR[col]} 잠재력`, [['', '없음'], ...list.map(([n, b]) => [n, `${n} (${b.map(label).join(' ')})`])], s[col])),
-  )
+  const form = formOf(fields(c), k => get(mine[c.name] ?? {}, k), change)
   const out = h('table', { className: 'st-result' })
-  const p = who(c)
-  const d = h('dialog', { className: 'pick-menu st-calc' },
-    h('div', { className: 'pm-head' }, h('img', { src: faceOf(p), alt: '' }), h('div', {}, h('b', {}, c.name), h('small', {}, `${POS[c.pos]}${c.kr ? '' : ' · 미출시'} · 최종 스탯 계산`))),
+  const d = sheet(
+    h('div', { className: 'pm-head' }, h('img', { src: faceOf(who(c)), alt: '' }), h('div', {}, h('b', {}, c.name), h('small', {}, `${POS[c.pos]}${c.kr ? '' : ' · 미출시'} · 최종 스탯 계산`))),
     form,
     h('p', { className: 'st-hint' }, '잠재력은 한 색 10칸을 모두 그 잠재력(5레벨)으로 채운 값이에요. 고른 건 이 브라우저에 기억돼요.'),
     out,
     h('div', { className: 'st-actions' },
-      h('button', { type: 'button', onclick: () => { for (const el of form.elements) el.value = el.name === '돌파' ? '6' : ''; change() } }, '초기화'),
+      h('button', { type: 'button', onclick: () => { for (const el of form.elements) el.value = el.name === 'lv' ? '6' : ''; change() } }, '초기화'),
       h('button', { type: 'button', className: 'primary', onclick: () => d.close() }, '닫기')),
   )
   function change() {
-    const f = form.elements, next = {}, wear = {}
-    if (f['돌파'].value !== '6') next.lv = +f['돌파'].value
-    if (f['파트너'].value) next.partner = f['파트너'].value
-    for (const [w] of D.wear) if (f[w].value) wear[w] = f[w].value
-    if (Object.keys(wear).length) next.wear = wear
-    for (const col in D.pots) if (f[`${COLOR[col]} 잠재력`].value) next[col] = f[`${COLOR[col]} 잠재력`].value
-    if (Object.keys(next).length) mine[c.name] = next; else delete mine[c.name]
+    const s = {}
+    for (const el of form.elements) put(s, el.name, el.value)
+    store(c, s)
     save()
-    result(next)
+    result()
     draw()
   }
-  function result(st) {
-    const a = line(c.base), b = line(final(c, st))
+  function result() {
+    const a = line(c.base), b = line(final(c, mine[c.name]))
     out.replaceChildren(h('thead', {}, h('tr', {}, ['스탯', '기본', '최종', ''].map(t => h('th', { scope: 'col' }, t)))),
       h('tbody', {}, COLS.map((k, j) => {
         const dv = Math.round((b[j] - a[j]) * 10) / 10
@@ -113,18 +134,39 @@ function calc(c) {
           h('td', { className: dv > 0 ? 'up' : dv < 0 ? 'down' : '' }, dv ? `${dv > 0 ? '+' : ''}${dv}` : ''))
       })))
   }
-  result(s)
-  d.onclick = e => { if (e.target === d) d.close() }   // 바깥(backdrop) 누르면 닫기
-  d.onclose = () => d.remove()
-  d.tabIndex = -1
-  document.body.append(d)
-  d.showModal()
-  d.focus()   // 첫 칸에 포커스 테두리가 생기면 이미 고른 것처럼 보인다(pickMenu 와 같다)
+  result()
+}
+
+/** 일괄 설정 창 — 지금 표에 보이는(필터한) 캐릭터 전부에. 「그대로」가 아닌 칸만 덮어쓴다 */
+function bulk() {
+  const targets = shown.map(r => r.c), n = targets.length
+  const form = formOf(fields().map(([k, name, opts]) => [k, name, [[KEEP, '그대로'], ...opts]]), () => KEEP)
+  const done = () => { save(); mode = 'mine'; draw(); d.close() }
+  const d = sheet(
+    h('div', { className: 'pm-head' }, h('div', {}, h('b', {}, '일괄 설정'), h('small', {}, `지금 표에 보이는 ${n}명에 한꺼번에 — 포지션 · 검색 · 미출시 필터로 고른다`))),
+    form,
+    h('p', { className: 'st-hint' }, '「그대로」인 칸은 캐릭터마다 고른 걸 두고, 고른 칸만 바꿔요. 파트너는 그 파트너가 있는 캐릭터에만 들어가요.'),
+    h('div', { className: 'st-actions' },
+      h('button', { type: 'button', className: 'danger', disabled: !targets.some(c => mine[c.name]), onclick: () => {
+        if (confirm(`보이는 ${n}명의 설정을 모두 지울까요?`)) { targets.forEach(c => delete mine[c.name]); done() }
+      } }, '설정 지우기'),
+      h('span', { className: 'spacer' }),
+      h('button', { type: 'button', onclick: () => d.close() }, '취소'),
+      h('button', { type: 'button', className: 'primary', disabled: !n, onclick: () => {
+        for (const c of targets) {
+          const s = structuredClone(mine[c.name] ?? {})
+          for (const el of form.elements) if (el.value !== KEEP && (el.name !== 'partner' || !el.value || c.partners.includes(el.value))) put(s, el.name, el.value)
+          store(c, s)
+        }
+        done()
+      } }, `${n}명에 적용`)),
+  )
 }
 
 $('#stamp').textContent = `${D.updatedAt} 기준 · 캐릭터 ${D.chars.length}명`
 $('#note').textContent = `${Object.entries(D.groups).map(([k, v]) => `${k} = ${v.join(' + ')}`).join(' · ')} · 오버롤 = 스탯 14개 합. ` +
   `색은 전체 ${D.chars.length}명(미출시 포함) 중 하위 · 상위 10 · 20 · 30%. 원본: VIPERS TNABR 캐릭터 스탯표(${D.source}) — 버그 · 건의는 오픈채팅방 바이퍼스৯ 에게.`
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; draw() })
+$('#bulk').onclick = bulk
 // 포지션 · 검색 · 미출시 필터는 전술판 · 티어표와 같은 것(같은 설정을 기억한다). 검색은 엑셀 이름 · 정식 이름 · 영문 이름으로
 mountFilters($('#filters'), D.chars.map(c => ({ c, name: c.name, short: who(c).name ?? '', en: who(c).en, pos: c.pos, server: c.kr ? 'kr' : 'cn' })), list => { shown = list; draw() })

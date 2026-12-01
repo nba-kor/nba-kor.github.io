@@ -2081,6 +2081,7 @@ dialog, .ac-body { overscroll-behavior: contain; }
 .st .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .st .filters input[type="search"] { flex: 1; min-width: 110px; }
 .st-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.st-modes { display: flex; flex-wrap: wrap; gap: 6px; }
 .st-legend { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; font-size: 11.5px; }
 .st-legend i { font-style: normal; padding: 2px 7px; border-radius: 5px; }
 .q1 { background: #da363340; color: #ffa198; }
@@ -2127,6 +2128,8 @@ dialog, .ac-body { overscroll-behavior: contain; }
 .st-result .down { color: #ffa198; }
 .st-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
 .st-actions button { min-height: 40px; min-width: 88px; }
+.st-actions .spacer { flex: 1; }
+.st-calc button:disabled { opacity: .45; cursor: not-allowed; }
 @media (max-width: 560px) {
   .st-table { font-size: 12px; }
   .st-table :is(th, td) { padding: 4px 5px; }
