@@ -49,6 +49,7 @@ const COMBO_VS = 10   // 조합표: 상대하기 편한 · 힘든 쪽마다 캐�
 const YOUTUBE = /^(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/
 const CATEGORIES = new Set(videosData.categories.map(c => c.id))
 const CLUB_CATS = new Set(clubData.categories.map(c => c.id))
+const REF_KINDS = new Set(['builds', 'tactics', 'videos', 'tiers', 'combos'])   // 향우회 글이 번호로 가리키는 게시판
 const CLUB_RANK = 50   // 향우회 내공 랭킹 줄 수
 const CLUB_ALERTS = 30   // 내 글에 달린 댓글(알림) 줄 수
 const CLUB_IMG = /^(\d{17,20}|k\d{1,20})_[A-Za-z0-9_-]{16}\.(?:webp|jpg)$/   // 향우회 그림 이름 = <올린 사람 ID>_<무작위>.webp|jpg (Storage 버킷 club)
@@ -239,15 +240,36 @@ function imagesOf(v, max) {
   return a
 }
 
-/** 향우회 글: 캐릭터(어느 향우회) 1명 · 분류 · 제목 · 내용 · 그림 */
-function clubPost(v) {
+/** 향우회 글: 캐릭터(어느 향우회) 1명 · 분류 · 제목 · 내용 · 그림 · 참조. cat = data/potentials.json(글 안에서 만든 잠재력을 본다) */
+function clubPost(v, cat) {
   if (!isObj(v)) fail(400, '요청 형식이 잘못됐어요')
   if (!CLUB_CATS.has(v.category)) fail(400, '분류를 골라 주세요')
   const chars = charsOf(v.chars, 1, 1, '향우회 캐릭터')
   return {
     category: v.category, chars, positions: positionsOf(chars), title: text(v.title, 60, '제목'), body: text(v.body, 3000, '내용', 1, true),
-    images: imagesOf(v.images, clubData.images.post),
+    images: imagesOf(v.images, clubData.images.post), refs: refsOf(v.refs, cat),
   }
+}
+
+/** 향우회 글의 참조 — 다른 게시판 글 { kind: builds | tactics | videos | tiers | combos, id }(번호 모양만 본다 — 지워진 글은 화면이 「지워진 글」로)
+ *  또는 글 안에서 만든 잠재력 { kind: 'build', slots } · 전술 { kind: 'tactic', board, preset(고치기 시작한 기본 전술) } */
+function refsOf(v, cat) {
+  const a = v ?? [], seen = new Set()
+  if (!listOf(a, clubData.refs)) fail(400, `참조는 ${clubData.refs}개까지 붙일 수 있어요`)
+  return a.map(r => {
+    if (!isObj(r)) fail(400, '참조 정보가 잘못됐어요')
+    if (r.kind === 'build') return { kind: 'build', slots: slotsOf(r.slots, cat) }
+    if (r.kind === 'tactic') {
+      const b = board(r.board)
+      if (!b.tokens.length) fail(400, '전술판에 선수를 한 명 이상 올려 주세요')
+      if (r.preset != null && !(typeof r.preset === 'string' && PRESETS.has(r.preset))) fail(400, '없는 전술이에요')
+      return { kind: 'tactic', board: b, preset: r.preset ?? null }
+    }
+    if (!REF_KINDS.has(r.kind) || !(Number.isInteger(r.id) && r.id > 0 && r.id < 1e15)) fail(400, '참조 정보가 잘못됐어요')
+    if (seen.has(`${r.kind} ${r.id}`)) fail(400, '같은 글을 두 번 참조했어요')
+    seen.add(`${r.kind} ${r.id}`)
+    return { kind: r.kind, id: r.id }
+  })
 }
 
 /** 그림 파일 종류 — 받은 바이트의 머리로만 본다(content-type 은 믿지 않는다) */
@@ -315,11 +337,23 @@ function combo(v) {
 function build(v, cat) {
   if (!isObj(v)) fail(400, '요청 형식이 잘못됐어요')
   charsOf(v.chars, 1, BUILD_CHARS, '추천 캐릭터')
-  if (!isObj(v.slots)) fail(400, '잠재력을 넣어 주세요')
+  const slots = slotsOf(v.slots, cat)
+  return {
+    title: text(v.title, 40, '제목'),
+    chars: v.chars,
+    positions: positionsOf(v.chars),
+    body: text(v.body ?? '', 1000, '설명', 0, true),
+    slots,
+  }
+}
+
+/** 잠재력 30칸(잠재력추천 글 · 향우회 글 안에서 만든 잠재력) — 색마다 cat.slots 칸 */
+function slotsOf(v, cat) {
+  if (!isObj(v)) fail(400, '잠재력을 넣어 주세요')
   const byId = new Map(cat.potentials.map(p => [p.id, p]))
   const slots = {}
   for (const { id: color, name } of cat.colors) {
-    const row = v.slots[color]
+    const row = v[color]
     if (!listOf(row, cat.slots, cat.slots)) fail(400, `${name} 잠재력 칸이 잘못됐어요`)
     // 잠재력은 늘 최대 레벨(5)로 끼운다고 보고 레벨은 받지 않는다 — 칸마다 잠재력 id 또는 null
     slots[color] = row.map(x => {
@@ -329,13 +363,7 @@ function build(v, cat) {
     })
   }
   if (!Object.values(slots).flat().some(Boolean)) fail(400, '잠재력을 한 칸 이상 넣어 주세요')
-  return {
-    title: text(v.title, 40, '제목'),
-    chars: v.chars,
-    positions: positionsOf(v.chars),
-    body: text(v.body ?? '', 1000, '설명', 0, true),
-    slots,
-  }
+  return slots
 }
 
 /** 이 파티에서 쓰는 줄(entry)을 맨 앞으로. 프로필을 고쳐 그 줄이 없어졌으면 대표 그대로 */
@@ -968,7 +996,9 @@ export function createHandler({ env = {}, now = Date.now, fetch = globalThis.fet
     },
     club: {   // 향우회 — 질문답변은 쓴 사람이 댓글 하나를 채택한다(adopt). 채택된 글 · 댓글은 못 고치고 못 지운다(내공이 사라지지 않게)
       table: 'club_posts', likes: 'club_likes', comments: 'club_comments', fk: 'post_id', rpc: ['club_toggle_like', 'p_post'],
-      one: 'post', cols: 'category,adopted,views,images', validate: clubPost, extra: b => ({ category: b.category, adopted: b.adopted, views: b.views, images: b.images }), adopt: true,
+      // 참조(refs — 다른 게시판 글 · 글 안에서 만든 잠재력 · 전술)는 글 화면에만 준다 — 전술판 보드가 커서 목록에는 안 싣는다
+      one: 'post', cols: 'category,adopted,views,images', validate: v => clubPost(v, potentials), adopt: true,
+      extra: b => ({ category: b.category, adopted: b.adopted, views: b.views, images: b.images, refs: b.refs }),
       images: clubData.images.comment,   // 그림 — 글은 validate 가, 댓글은 이만큼까지. 글 · 댓글을 지우거나 그림을 빼면 Storage 에서도 지운다
       views: 'club_view',   // 조회수 — 글 화면이 처음 열 때 ?view=1
       // ?cat=<분류> · ?state=open(답변 대기) | done(답변 완료) — state 는 질문답변 글만

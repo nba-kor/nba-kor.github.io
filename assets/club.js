@@ -1,10 +1,13 @@
 // 향우회 — 캐릭터별 커뮤니티: 게시판(분류 · 답변 상태 · 캐릭터 필터, 최신순) · 글(질문답변은 쓴 사람이 댓글 하나를 채택) · 내공 랭킹 · 내 글에 달린 댓글(알림).
-// 게시판 공용 부분은 board.js, 알림을 3분마다 묻는 것은 auth.js 의 watchReplies(사이트 어느 페이지에서나)
-import { mountTop, loadKakao, faceOf, shareFace } from './app.js?v=21e084d3'
+// 글에는 참조(다른 게시판 글 · 글 안에서 만든 잠재력 · 전술)를 붙인다.
+// 게시판 공용 부분은 board.js, 잠재력 판은 potboard.js, 코트는 court.js, 알림을 3분마다 묻는 것은 auth.js 의 watchReplies(사이트 어느 페이지에서나)
+import { mountTop, loadKakao, faceOf, shareFace, encodeState } from './app.js?v=21e084d3'
 import { api, notifyOn, setNotify, watchReplies, SUPABASE_URL } from './auth.js?v=653410db'
-import { $, h, P, ago, loadData, startAuth, loggedIn, charGrid, listView, itemView, showItem, auth, me } from './board.js?v=3b429456'
+import { $, h, P, ago, loadData, startAuth, loggedIn, charGrid, listView, itemView, showItem, sheet, faces, data, auth, me } from './board.js?v=5e31a102'
+import { viewer, thinRoutes } from './court.js?v=81584c40'
+import { loadPotentials, newSlots, slotEditor, boardView, totalsView, usedView, summaryView, totals, plus } from './potboard.js?v=bfe6f9db'
 
-let cfg, catName   // data/club.json · 분류 id → 이름
+let cfg, catName, tactics   // data/club.json · 분류 id → 이름 · data/tactics.json(기본 전술 이름)
 const SEEN = 'club.seen'   // 알림 탭에서 마지막으로 본 댓글 id — 탭의 빨간 숫자
 const store = {
   get: k => { try { return localStorage.getItem(k) } catch { return null } },
@@ -225,6 +228,206 @@ function kakaoPayload(x) {
   }
 }
 
+// ---------------------------------------------------------------- 참조 — 다른 게시판 글(번호) · 글 안에서 만든 잠재력 { kind: 'build' } · 전술 { kind: 'tactic' }
+
+// 번호로 가리키는 게시판(server/index.mjs 의 REF_KINDS). 목록 API /api/<kind>?ids= 의 응답 키도 <kind>
+const KINDS = {
+  builds: { icon: '💡', name: '잠재력추천', url: id => `/potentials/?b=${id}` },
+  tactics: { icon: '🏀', name: '커스텀 전술', url: id => `/tactics/?c=${id}` },
+  videos: { icon: '🎬', name: '영상', url: id => `/videos/?v=${id}` },
+  tiers: { icon: '📊', name: '티어표', url: id => `/tiers/?t=${id}` },
+  combos: { icon: '🧩', name: '조합표', url: id => `/combos/?c=${id}` },
+}
+const refKey = r => `${r.kind} ${r.id}`
+const refCache = new Map()   // 'kind id' → Promise<글 | null(지워졌다)>
+/** 가리킨 글 하나. 커스텀 전술은 목록에 보드가 없어 글로 읽는다 */
+function refItem(r) {
+  const k = refKey(r)
+  if (!refCache.has(k)) {
+    refCache.set(k, (r.kind === 'tactics' ? api(`/tactics/${r.id}`).then(v => v.tactic) : api(`/${r.kind}?ids=${r.id}`).then(v => v[r.kind][0] || null))
+      .catch(e => { if (e.status === 404) return null; refCache.delete(k); throw e }))
+  }
+  return refCache.get(k)
+}
+const presetName = id => tactics.presets.find(p => p.id === id)?.name
+/** 글에 담긴 전술을 전술판에서 여는 주소 — 공유 링크(#보드)와 같다. 고친 보드로 열려 바로 커스텀 전술로 등록할 수도 있다 */
+const tacticHash = r => `#${encodeState({ presetId: 'edit', base: r.preset, tokens: r.board.tokens })}`
+
+/** 보기 전용 코트 + 재생 */
+function courtView(tokens) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  s.setAttribute('viewBox', '0 0 500 470')
+  s.setAttribute('role', 'img')
+  s.setAttribute('aria-label', '전술판')
+  const court = viewer(s, data.byId)
+  court.show(structuredClone(tokens))   // 재생이 좌표를 바꾼다 — 글의 보드는 그대로
+  return h('div', { className: 'rc-court' }, s, h('button', { type: 'button', className: 'rc-play', onclick: () => court.play() }, '▶ 재생'))
+}
+// 목록 카드의 작은 티어표(assets/tiers.js 의 miniBoard 와 같은 모양)
+const miniTiers = tiers => h('div', { className: 'tl-mini' }, tiers.filter(t => t.ids.length).slice(0, 5).map(t => h('div', {},
+  h('b', { style: `background:${t.color}` }, t.label),
+  t.ids.slice(0, 8).map(id => h('img', { src: faceOf(P(id)), alt: '', title: P(id).name, loading: 'lazy' })),
+  t.ids.length > 8 && h('small', {}, `+${t.ids.length - 8}`))))
+
+const refHead = (icon, name, ...rest) => h('div', { className: 'cl-ref-head' }, h('span', { className: 'cl-ref-kind' }, `${icon} ${name}`), ...rest)
+/** 가리킨 글의 카드 내용 — 머리(게시판 · 제목 · 작성자 · 추천) + 게시판마다 한눈에 볼 것 */
+function refBody(r, x) {
+  const K = KINDS[r.kind], href = K.url(x.id)
+  const more = {
+    builds: () => [x.chars.length > 0 && faces(x.chars), x.slots && summaryView(x.slots)],
+    tactics: () => [courtView(x.board.tokens), x.body && h('p', { className: 'pt-body' }, x.body)],
+    videos: () => [h('a', { className: 'vd-thumb cl-ref-thumb', href }, h('img', { src: `https://i.ytimg.com/vi/${x.youtube}/mqdefault.jpg`, alt: '', loading: 'lazy' }))],
+    tiers: () => [miniTiers(x.tiers)],
+    combos: () => [faces(x.chars)],
+  }[r.kind]()
+  return [refHead(K.icon, K.name, h('a', { href }, h('b', {}, x.title)), h('small', { className: 'rc-muted' }, `${x.author} · 👍 ${x.likes}`)), ...more,
+    h('a', { className: 'cl-ref-link', href }, `${K.name}에서 보기 →`)]
+}
+
+/** 글 화면의 참조 카드 하나 */
+function refCard(r) {
+  if (r.kind === 'build') {
+    return h('section', { className: 'card cl-ref' }, refHead('💡', '직접 만든 잠재력', h('small', { className: 'rc-muted' }, '전부 5레벨(MAX) 기준')),
+      h('div', { className: 'pt-build' }, boardView(r.slots), h('div', {}, totalsView(r.slots), usedView(r.slots))))
+  }
+  if (r.kind === 'tactic') {
+    return h('section', { className: 'card cl-ref' }, refHead('🏀', '직접 짠 전술', presetName(r.preset) && h('small', { className: 'rc-muted' }, `기반 전술 · ${presetName(r.preset)}`)),
+      courtView(r.board.tokens), h('a', { className: 'cl-ref-link', href: `/tactics/${tacticHash(r)}` }, '전술판에서 열기 →'))
+  }
+  const K = KINDS[r.kind], box = h('section', { className: 'card cl-ref' }, refHead(K.icon, K.name), h('p', { className: 'rc-muted' }, '불러오는 중…'))
+  refItem(r).then(x => box.replaceChildren(...x ? refBody(r, x) : [refHead(K.icon, K.name), h('p', { className: 'rc-muted' }, '지워진 글이에요')]),
+    e => box.replaceChildren(refHead(K.icon, K.name), h('p', { className: 'rc-note rc-bad' }, e.message)))
+  return box
+}
+
+const sheetHead = (title, hint) => h('div', { className: 'pm-head' }, h('div', {}, h('b', {}, title), h('small', {}, hint)))
+const sheetErr = () => h('p', { className: 'rc-form-err', role: 'alert', hidden: true })
+const say = (err, msg) => { err.textContent = msg; err.hidden = false }
+
+/**
+ * 게시판 글 가져오기 창 — 게시판 탭 · 이 향우회 캐릭터 글만 · 제목 찾기. taken = 이미 붙인 글('kind id'), done({ kind, id })
+ * ponytail: 게시판마다 추천순 100개 안에서만 고르고 찾는다 — 글이 많아지면 서버에 제목 찾기(?q=)를 둔다
+ */
+function pickPost(char, taken, done) {
+  let kind = 'builds', only = !!char, items = [], seq = 0
+  const list = h('div', { className: 'pm-items cl-pick' })
+  const find = h('input', { type: 'search', placeholder: '제목으로 찾기', 'aria-label': '제목으로 찾기', oninput: () => paint() })
+  const tabs = h('div', { className: 'vd-cats', role: 'group', 'aria-label': '게시판' },
+    Object.entries(KINDS).map(([k, K]) => h('button', { type: 'button', 'data-kind': k, onclick: () => { kind = k; load() } }, `${K.icon} ${K.name}`)))
+  async function load() {
+    for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.kind === kind)
+    const my = ++seq
+    list.replaceChildren(h('p', { className: 'rc-muted' }, '불러오는 중…'))
+    try {
+      const r = await api(`/${kind}?sort=likes${only ? `&char=${char}` : ''}`)
+      if (my === seq) { items = r[kind]; paint() }
+    } catch (e) { if (my === seq) list.replaceChildren(h('p', { className: 'rc-note rc-bad' }, e.message)) }
+  }
+  function paint() {
+    const q = find.value.trim().toLowerCase(), shown = items.filter(x => x.title.toLowerCase().includes(q))
+    list.replaceChildren(...shown.length ? shown.map(x => h('button', {
+      type: 'button', className: 'pm-item', disabled: taken.has(`${kind} ${x.id}`),
+      onclick: () => {
+        d.close()
+        if (kind !== 'tactics') refCache.set(`${kind} ${x.id}`, Promise.resolve(x))   // 목록 행이 곧 글 카드 내용(커스텀 전술만 목록에 보드가 없다)
+        done({ kind, id: x.id })
+      },
+    }, h('span', {}, x.title, h('small', {}, ` ${x.author} · 👍 ${x.likes}`))))
+      : [h('p', { className: 'rc-muted' }, q ? '찾는 제목이 없어요' : only ? `${P(char).name} 글이 없어요 — 「${P(char).name} 글만」을 끄면 전체에서 찾아요` : '아직 글이 없어요')])
+  }
+  const d = sheet('cl-sheet cl-pick-sheet',
+    sheetHead('🔗 게시판 글 가져오기', '추천순 · 누르면 글에 붙어요'),
+    tabs,
+    h('div', { className: 'cl-pick-bar' },
+      char && h('label', {}, h('input', { type: 'checkbox', checked: only, onchange: e => { only = e.target.checked; load() } }), ` ${P(char).name} 글만`),
+      find),
+    list,
+    h('button', { type: 'button', className: 'pm-cancel', onclick: () => d.close() }, '취소'))
+  load()
+}
+
+/** 잠재력 만들기 창 — 잠재력추천 글쓰기와 같은 30칸 판. 「글에 넣기」를 눌러야 붙는다(취소하면 그대로). from = 고칠 칸 */
+function makeBuild(from, done) {
+  const slots = newSlots(from), err = sheetErr()
+  const d = sheet('cl-sheet pt',
+    sheetHead('💡 잠재력 만들기', '판에서 칸을 누르고 잠재력을 고르세요 · 전부 5레벨(MAX) · 한 색을 다 채우려면 「10칸 모두」'),
+    slotEditor(slots), err,
+    h('div', { className: 'st-actions' },
+      h('button', { type: 'button', onclick: () => d.close() }, '취소'),
+      h('button', {
+        type: 'button', className: 'primary',
+        onclick: () => {
+          if (!Object.values(slots).flat().some(Boolean)) return say(err, '잠재력을 한 칸 이상 넣어 주세요')
+          d.close()
+          done({ kind: 'build', slots })
+        },
+      }, '글에 넣기')))
+}
+
+const TACTICS_STORE = 'dc.tactics'   // 전술판이 보드를 고칠 때마다 저장하는 곳(assets/tactics.js 의 STORE)
+/**
+ * 전술 만들기 창 — 전술판을 창 안에 그대로 띄운다(/tactics/?embed — 머리 메뉴만 숨긴다). 전술판은 보드를 고칠 때마다 이 브라우저에 저장하므로
+ * 「글에 넣기」 때 그걸 읽는다. 등록된 커스텀 전술을 그대로(선수도) 넣으면 그 글을 가리키고, 나머지는 보드째 글에 담는다.
+ * from = 고칠 전술 — #보드 주소로 연다(공유 링크로 열 때처럼 전술판에 보던 보드가 이걸로 바뀐다)
+ */
+function makeTactic(from, done) {
+  const err = sheetErr()
+  const put = async () => {
+    let s = null
+    try { s = JSON.parse(localStorage.getItem(TACTICS_STORE)) } catch {}
+    if (!s?.tokens?.length) return say(err, '코트에 선수를 한 명 이상 올려 주세요')
+    const c = +(/^c:(\d+)$/.exec(s.presetId || '')?.[1] || 0)
+    let base = s.presetId === 'edit' ? s.base : s.presetId
+    if (c) {   // 커스텀 전술을 불러와 선수만 바꿨으면 보드째로(전술판은 선수만 바꾼 건 고친 것으로 안 본다)
+      const x = await refItem({ kind: 'tactics', id: c }).catch(() => null)
+      const ids = tokens => JSON.stringify(tokens.map(t => t.playerId ?? null))
+      if (x && ids(x.board.tokens) === ids(s.tokens)) { d.close(); return done({ kind: 'tactics', id: c }) }
+      base = x?.preset
+    }
+    d.close()
+    done({ kind: 'tactic', board: { tokens: s.tokens.map(thinRoutes) }, preset: presetName(base) ? base : null })
+  }
+  const d = sheet('cl-sheet cl-tsheet',
+    sheetHead('🏀 전술 만들기', '전술판에서 짜고 「글에 넣기」 — 프리셋 · 커스텀 전술을 불러와 고쳐도 돼요'),
+    h('iframe', { src: `/tactics/?embed${from ? tacticHash(from) : ''}`, title: '전술판' }),
+    err,
+    h('div', { className: 'st-actions' },
+      h('button', { type: 'button', onclick: () => d.close() }, '취소'),
+      h('button', { type: 'button', className: 'primary', onclick: put }, '글에 넣기')))
+}
+
+/** 글쓰기의 참조 칸 — refs 를 그 자리에서 고친다. char() = 지금 고른 향우회 캐릭터(글 가져오기의 처음 필터) */
+function refEditor(refs, char) {
+  const box = h('div', { className: 'cl-attach' })
+  const add = r => {
+    if (r.id && refs.some(x => refKey(x) === refKey(r))) return alert('이미 붙인 글이에요')
+    refs.push(r)
+    paint()
+  }
+  const label = r => {
+    if (r.kind === 'build') return [h('b', {}, '💡 직접 만든 잠재력'), h('small', {}, totals(r.slots).slice(0, 3).map(([k, v]) => `${k} ${plus(v)}`).join(' · '))]
+    if (r.kind === 'tactic') return [h('b', {}, '🏀 직접 짠 전술'), h('small', {}, [presetName(r.preset) && `기반 · ${presetName(r.preset)}`, `선수 ${r.board.tokens.length}명`].filter(Boolean).join(' · '))]
+    const K = KINDS[r.kind], t = h('small', {}, '…')
+    refItem(r).then(x => { t.textContent = x ? x.title : '지워진 글' }, () => { t.textContent = `${r.id}번 글` })
+    return [h('b', {}, `${K.icon} ${K.name}`), t]
+  }
+  function paint() {
+    const full = refs.length >= cfg.refs, btn = (text, onclick) => h('button', { type: 'button', className: 'cl-attach-btn', disabled: full, onclick }, text)
+    box.replaceChildren(
+      h('ul', { className: 'cl-reflist' }, refs.map((r, i) => h('li', {}, h('span', {}, label(r)),
+        r.kind === 'build' && h('button', { type: 'button', onclick: () => makeBuild(r.slots, v => { refs[i] = v; paint() }) }, '고치기'),
+        r.kind === 'tactic' && h('button', { type: 'button', onclick: () => makeTactic(r, v => { refs[i] = v; paint() }) }, '고치기'),
+        h('button', { type: 'button', 'aria-label': '참조 빼기', onclick: () => { refs.splice(i, 1); paint() } }, '✕')))),
+      h('div', { className: 'cl-attach-row' },
+        btn('🔗 게시판 글 가져오기', () => pickPost(char(), new Set(refs.map(refKey)), add)),
+        btn('💡 잠재력 만들기', () => makeBuild(null, add)),
+        btn('🏀 전술 만들기', () => makeTactic(null, add)),
+        h('small', { className: 'rc-muted' }, `${refs.length}/${cfg.refs}`)))
+  }
+  paint()
+  return box
+}
+
 // ---------------------------------------------------------------- 글
 
 const postId = q.get('p')
@@ -259,7 +462,8 @@ const showPost = () => showItem(`/club/${postId}${viewOnce()}`, ({ post: x, like
         h('span', { className: 'cl-hits' }, `조회 ${x.views} · 추천 ${x.likes}`)),
       h('p', { className: 'pt-body' }, x.body),
       gallery(x.images),
-      asking && comments.some(c => c.authorId !== me.id) && h('p', { className: 'rc-note cl-hint' }, `마음에 드는 답변에 「채택」 을 눌러 주세요 — 답변한 사람에게 내공 +${cfg.points}`))],
+      asking && comments.some(c => c.authorId !== me.id) && h('p', { className: 'rc-note cl-hint' }, `마음에 드는 답변에 「채택」 을 눌러 주세요 — 답변한 사람에게 내공 +${cfg.points}`)),
+      ...(x.refs ?? []).map(refCard)],
   })
 })
 
@@ -281,6 +485,8 @@ function openForm(x = null) {
   $('#form-chars').replaceChildren(charGrid({ isOn: id => f.char === id, pick: id => { f.char = id } }))
   f.picker = imagePicker(cfg.images.post, x?.images || [])
   $('#form-images').replaceChildren(f.picker.el)
+  f.refs = structuredClone(x?.refs ?? [])
+  $('#form-refs').replaceChildren(refEditor(f.refs, () => f.char))
   for (const s of ['#club-head', ...Object.values(SECTION)]) $(s).hidden = true
   $('#form-view').hidden = false
   scrollTo(0, 0)
@@ -302,7 +508,7 @@ function bindForm() {
   f.onsubmit = async e => {
     e.preventDefault()
     const btn = $('[type=submit]', f), err = $('.rc-form-err', f)
-    const v = { category: el.category.value, chars: f.char ? [f.char] : [], title: el.title.value, body: el.body.value, images: f.picker.values() }
+    const v = { category: el.category.value, chars: f.char ? [f.char] : [], title: el.title.value, body: el.body.value, images: f.picker.values(), refs: f.refs }
     const bad = !v.chars.length ? '향우회 캐릭터를 골라 주세요' : !v.title.trim() ? '제목을 입력해 주세요' : !v.body.trim() ? '내용을 입력해 주세요'
       : f.picker.busy() ? '사진을 올리는 중이에요 — 잠깐만 기다려 주세요' : ''
     err.textContent = bad
@@ -320,7 +526,8 @@ function bindForm() {
 // ---------------------------------------------------------------- 초기화
 
 const boot = async () => {
-  ;[, cfg] = await Promise.all([loadData(), fetch('/data/club.json', { cache: 'no-cache' }).then(r => r.json())])
+  const json = f => fetch(f, { cache: 'no-cache' }).then(r => r.json())
+  ;[, cfg, tactics] = await Promise.all([loadData(), json('/data/club.json'), json('/data/tactics.json'), loadPotentials()])
   catName = new Map(cfg.categories.map(c => [c.id, c.name]))
   if (!catName.has(cat)) cat = ''
   mountTop('/club/')

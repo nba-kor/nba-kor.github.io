@@ -2555,6 +2555,54 @@ dbTest('향우회: 글 · 분류 · 답변 상태 · 채택 · 잠금 · 내공 
   assert.equal((await api('DELETE', `/api/club/${tip.id}`, undefined, { as: a.as })).status, 200)
 })
 
+dbTest('향우회 참조: 다른 게시판 글 · 글 안에서 만든 잠재력 · 전술', async () => {
+  const { api } = start({ potentials: CAT })
+  const a = { id: uid() }
+  a.as = web(a.id, '참조러')
+  const P = { category: 'qna', chars: ['bl'], title: '이 빌드 어때요?', body: '봐 주세요' }
+  const tok = { key: 'o1', side: 'off', label: '볼핸들러', playerId: 'bl', x: 0.5, y: 2, routes: [{ kind: 'move', pts: [[0.5, 0.7], [0.4, 0.3]] }] }
+  const refs = [
+    { kind: 'builds', id: 3 }, { kind: 'videos', id: 3 }, { kind: 'tactics', id: 7 }, { kind: 'tiers', id: 1 },
+    { kind: 'build', slots: BUILD.slots, evil: 1 },
+    { kind: 'tactic', board: { tokens: [tok] }, preset: 'pnr' },
+  ]
+  const bad = async (refs, msg) => {
+    const r = await api('POST', '/api/club', { ...P, refs }, { as: a.as })
+    assert.equal(r.status, 400, r.text)
+    assert.match(r.body.error, msg)
+  }
+  await bad(refs, /5개까지/)
+  await bad([{ kind: 'builds', id: 3 }, { kind: 'builds', id: 3 }], /두 번/)
+  await bad([{ kind: 'teams', id: 3 }], /참조 정보/)
+  await bad([{ kind: 'builds', id: '3' }], /참조 정보/)
+  await bad([{ kind: 'builds', id: 0 }], /참조 정보/)
+  await bad(['builds'], /참조 정보/)
+  await bad([{ kind: 'build', slots: { red: row(), green: row(), blue: row() } }], /한 칸 이상/)
+  await bad([{ kind: 'build', slots: { ...BUILD.slots, red: row('g1') } }], /빨강 칸에 없는/)
+  await bad([{ kind: 'tactic', board: { tokens: [] } }], /한 명 이상/)
+  await bad([{ kind: 'tactic', board: { tokens: [tok] }, preset: 'nope' }], /없는 전술/)
+
+  // 다른 게시판 번호 · 다른 종류의 같은 번호는 된다. 만든 것은 검증한 모양으로(모르는 칸은 빼고, 좌표는 코트 안으로)
+  const c = await api('POST', '/api/club', { ...P, refs: refs.slice(1) }, { as: a.as })
+  assert.equal(c.status, 201, c.text)
+  const want = [
+    { kind: 'videos', id: 3 }, { kind: 'tactics', id: 7 }, { kind: 'tiers', id: 1 },
+    { kind: 'build', slots: BUILD.slots },
+    { kind: 'tactic', board: { tokens: [{ ...tok, y: 1 }] }, preset: 'pnr' },
+  ]
+  assert.deepEqual(c.body.post.refs, want)
+  const id = c.body.post.id
+  assert.deepEqual((await api('GET', `/api/club/${id}`)).body.post.refs, want)
+  assert.equal((await api('GET', '/api/club?cat=qna&char=bl')).body.club.find(x => x.id === id).refs, undefined, '목록에는 안 싣는다')
+
+  // 고치기 — 빼면 빠지고, 안 보내면 없는 것으로
+  assert.equal((await api('PUT', `/api/club/${id}`, { ...P, refs: [{ kind: 'combos', id: 2 }] }, { as: a.as })).status, 200)
+  assert.deepEqual((await api('GET', `/api/club/${id}`)).body.post.refs, [{ kind: 'combos', id: 2 }])
+  assert.equal((await api('PUT', `/api/club/${id}`, P, { as: a.as })).status, 200)
+  assert.deepEqual((await api('GET', `/api/club/${id}`)).body.post.refs, [])
+  assert.equal((await api('DELETE', `/api/club/${id}`, undefined, { as: a.as })).status, 200)
+})
+
 dbTest('향우회 그림: 올리기 · 검사 · 글 · 댓글에 붙이기 · 지우면 Storage 에서도', async () => {
   const app = start(), { api, net, idle } = app
   const a = { id: uid() }, b = { id: uid() }

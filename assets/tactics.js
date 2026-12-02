@@ -1,8 +1,8 @@
 // 전술판 — 하프코트 3:3 배치 / 동선 / 프리셋(기본 + 커스텀) / 재생 / 공유(링크 · 카카오톡)
 import { loadPlayers, mountFilters, chipEl, faceOf, startDrag, pickMenu, mountTop, decodeState, encodeState, share, POS_KO, KAKAO_JS_KEY, loadKakao, shareKakao, kakaoList, shareFace } from './app.js?v=21e084d3'
-import { drawCourt, renderTokens, presetTokens, play } from './court.js?v=b20d3c04'
+import { drawCourt, renderTokens, presetTokens, play } from './court.js?v=81584c40'
 import { api } from './auth.js?v=653410db'
-import { h, startAuth, loggedIn, authFirst, auth, me } from './board.js?v=3b429456'
+import { h, startAuth, loggedIn, authFirst, auth, me } from './board.js?v=5e31a102'
 
 const STORE = 'dc.tactics'
 

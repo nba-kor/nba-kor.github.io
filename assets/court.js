@@ -1,4 +1,4 @@
-// 하프코트 렌더 · 재생 공통 모듈 — 전술판과 팀원모집이 같은 그림과 애니메이션을 쓴다.
+// 하프코트 렌더 · 재생 공통 모듈 — 전술판 · 팀원모집 · 향우회(글에 붙인 전술)가 같은 그림과 애니메이션을 쓴다.
 import { faceOf } from './app.js?v=21e084d3'
 
 const NS = 'http://www.w3.org/2000/svg'
@@ -190,3 +190,28 @@ export function play(svg, tokens, redraw) {
     requestAnimationFrame(step)
   })
 }
+
+// ---------------------------------------------------------------- 보기 전용 코트 (팀원모집 · 향우회)
+
+export function viewer(svg, byId) {
+  let tokens = [], busy = false
+  const redraw = () => renderTokens(svg, tokens, byId)
+  drawCourt(svg)
+  return {
+    show(t) { tokens = t; redraw() },
+    // 재생은 토큰 좌표를 직접 바꾸므로 겹쳐 돌리지 않는다
+    async play() {
+      const run = !busy && play(svg, tokens, redraw)
+      if (!run) return
+      busy = true
+      await run
+      busy = false
+    },
+  }
+}
+
+// 전술판은 포인터가 조금만 움직여도 점을 찍어 긴 동선 하나가 서버 한도(80점)를 넘는다. 32점이면 6명 × 8동선이 꽉 차도
+// 본문 한도(32KB) 안에 든다. 고르게 솎아서 처음·끝 점(화살표·스크린 방향)은 남긴다.
+const PTS = 32
+const thin = pts => pts?.length > PTS ? Array.from({ length: PTS }, (_, i) => pts[Math.round(i * (pts.length - 1) / (PTS - 1))]) : pts
+export const thinRoutes = t => Array.isArray(t?.routes) ? { ...t, routes: t.routes.map(r => ({ ...r, pts: thin(r?.pts) })) } : t

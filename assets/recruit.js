@@ -1,6 +1,6 @@
 // 팀원모집 — 로그인(디스코드 · 카카오) 또는 비회원 · 내 프로필 · 모집 목록 · 팀 만들기(방 설정) · 팀 화면(전술 애니메이션 / 로스터 / 가입 / 팀장 관리) · 카카오톡 공유
 import { loadPlayers, faceOf, mountTop, POS, POS_KO, KAKAO_JS_KEY, loadKakao, shareKakao, copyLink, shareFace } from './app.js?v=21e084d3'
-import { drawCourt, renderTokens, presetTokens, play } from './court.js?v=b20d3c04'
+import { presetTokens, viewer, thinRoutes } from './court.js?v=81584c40'
 import { api, initAuth as startAuth, chooseLogin, logout, session, linkKakao, hasProvider, showWho, KAKAO_SVG, IN_KAKAO, IS_MOBILE } from './auth.js?v=653410db'
 
 // ---------------------------------------------------------------- 설정
@@ -261,25 +261,6 @@ const micTag = on => on != null && h('span', { className: `rc-tag ${on ? 'mic-on
 const renderMeCards = () => {
   if (playAs >= (myProfile()?.entries.length || 0)) playAs = 0   // 프로필을 고쳐 줄이 줄었으면 대표로
   for (const s of document.querySelectorAll('[data-mecard]')) s.replaceChildren(meCard())
-}
-
-// ---------------------------------------------------------------- 코트 (보기 전용)
-
-function viewer(svg) {
-  let tokens = [], busy = false
-  const redraw = () => renderTokens(svg, tokens, data.byId)
-  drawCourt(svg)
-  return {
-    show(t) { tokens = t; redraw() },
-    // 재생은 토큰 좌표를 직접 바꾸므로 겹쳐 돌리지 않는다
-    async play() {
-      const run = !busy && play(svg, tokens, redraw)
-      if (!run) return
-      busy = true
-      await run
-      busy = false
-    },
-  }
 }
 
 // 전술판의 커스텀 전술 — 목록은 만들기 폼이 한 번 읽고, 하나씩은 번호로 읽어 둔다(보드 · 설명 · 작성자)
@@ -663,12 +644,6 @@ function showList() {
   $('#create-cancel').onclick = () => { sec.hidden = true; open.hidden = false; open.focus() }
 }
 
-// 전술판은 포인터가 조금만 움직여도 점을 찍어 긴 동선 하나가 서버 한도(80점)를 넘는다. 32점이면 6명 × 8동선이 꽉 차도
-// 본문 한도(32KB) 안에 든다. 고르게 솎아서 처음·끝 점(화살표·스크린 방향)은 남긴다.
-const PTS = 32
-const thin = pts => pts?.length > PTS ? Array.from({ length: PTS }, (_, i) => pts[Math.round(i * (pts.length - 1) / (PTS - 1))]) : pts
-const thinRoutes = t => Array.isArray(t?.routes) ? { ...t, routes: t.routes.map(r => ({ ...r, pts: thin(r?.pts) })) } : t
-
 /** 방 설정 — 제목·마이크(3단계)·즐겜/빡겜·메모. read() → { room, bad } */
 function roomForm() {
   const box = $('#room'), L = cfg.limits, f = n => $(`[name=${n}]`, box)
@@ -755,7 +730,7 @@ function createForm() {
     if (list.length) sel.append(h('optgroup', { label: '커스텀 전술' }, list.map(t => h('option', { value: `c:${t.id}` }, `${t.title} · 👍${t.likes} · ${t.author}`))))
   }).catch(() => {})
 
-  const preview = $('#tactic-preview'), court = viewer($('svg', preview))
+  const preview = $('#tactic-preview'), court = viewer($('svg', preview), data.byId)
   $('.rc-play', preview).onclick = () => court.play()
   let seq = 0
   sel.onchange = async () => {
@@ -936,7 +911,7 @@ async function showTeam(id) {
   $('#team-body').hidden = false
   const end = msg => { dead = true; dropCreds(team.id); showGone(msg) }
 
-  const courtBox = $('#team-court'), court = viewer($('svg', courtBox))
+  const courtBox = $('#team-court'), court = viewer($('svg', courtBox), data.byId)
   let courtKey = ''
   $('.rc-play', courtBox).onclick = () => court.play()
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {

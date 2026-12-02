@@ -10,6 +10,16 @@ export const h = (tag, props = {}, ...kids) => {
   n.append(...kids.flat().filter(k => k != null && k !== false))
   return n
 }
+/** 창 틀 — 선수 메뉴(.pick-menu) 모양의 dialog 를 띄운다. 바깥(backdrop)을 누르면 닫히고, 닫히면 지운다 */
+export function sheet(cls, ...kids) {
+  const d = h('dialog', { className: `pick-menu ${cls}`, tabIndex: -1 }, ...kids)
+  d.onclick = e => { if (e.target === d) d.close() }
+  d.onclose = () => d.remove()
+  document.body.append(d)
+  d.showModal()
+  d.focus()   // 첫 칸에 포커스 테두리가 생기면 이미 고른 것처럼 보인다(pickMenu 와 같다)
+  return d
+}
 export const ago = ms => {
   const m = Math.floor((Date.now() - ms) / 60000)
   if (m < 1) return '방금'

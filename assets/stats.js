@@ -2,7 +2,7 @@
 // 캐릭터를 누르면 돌파 · 파트너 · 의상 · 잠재력을 골라 최종 스탯을 계산하고(엑셀의 최종스탯 시트), 고른 건 이 브라우저에 기억한다. 「일괄 설정」은 보이는 캐릭터 전부에 같은 걸,
 // 「비교」는 체크한 캐릭터(몇 명이든)를 나란히 놓고 그 안에서도 내 설정을 바꾼다
 import { loadPlayers, mountTop, mountFilters, loadFilter, faceOf, POS } from './app.js?v=21e084d3'
-import { h, $, startAuth } from './board.js?v=3b429456'
+import { h, $, startAuth, sheet as openSheet } from './board.js?v=5e31a102'
 
 const KEY = 'dc.stats'   // { 캐릭터 이름: { lv, partner, wear: { 상의: '3점+1' }, red, green, blue } } — 기본값(6돌 · 나머지 없음)은 안 적는다
 const mine = JSON.parse(localStorage.getItem(KEY) || '{}')
@@ -148,16 +148,8 @@ function formOf(list, value, onchange, keep = false) {
   sync()
   return Object.assign(form, { sync })
 }
-/** 창 틀 — 선수 메뉴(.pick-menu) 모양. 창 위에 창(비교 → 계산)도 된다 — 맨 위 것만 닫힌다 */
-function sheet(cls, ...kids) {
-  const d = h('dialog', { className: `pick-menu st-calc ${cls}`, tabIndex: -1 }, ...kids)
-  d.onclick = e => { if (e.target === d) d.close() }   // 바깥(backdrop) 누르면 닫기
-  d.onclose = () => d.remove()
-  document.body.append(d)
-  d.showModal()
-  d.focus()   // 첫 칸에 포커스 테두리가 생기면 이미 고른 것처럼 보인다(pickMenu 와 같다)
-  return d
-}
+/** 창 틀 — board.js 의 sheet 에 스탯표 창 모양(.st-calc). 창 위에 창(비교 → 계산)도 된다 — 맨 위 것만 닫힌다 */
+const sheet = (cls, ...kids) => openSheet(`st-calc ${cls}`, ...kids)
 
 /** 최종 스탯 계산 창 — after: 설정이 바뀔 때마다(비교 창이 다시 그린다) */
 function calc(c, after) {
