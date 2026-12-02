@@ -285,10 +285,10 @@ function refBody(r, x) {
     h('a', { className: 'cl-ref-link', href }, `${K.name}에서 보기 →`)]
 }
 
-/** 글 화면의 참조 카드 하나 */
+/** 글 화면의 참조 카드 하나 — PC 는 한 줄에 둘, 직접 만든 잠재력(판 + 합계)만 한 줄을 다 쓴다(is-wide) */
 function refCard(r) {
   if (r.kind === 'build') {
-    return h('section', { className: 'card cl-ref' }, refHead('💡', '직접 만든 잠재력', h('small', { className: 'rc-muted' }, '전부 5레벨(MAX) 기준')),
+    return h('section', { className: 'card cl-ref is-wide' }, refHead('💡', '직접 만든 잠재력', h('small', { className: 'rc-muted' }, '전부 5레벨(MAX) 기준')),
       h('div', { className: 'pt-build' }, boardView(r.slots), h('div', {}, totalsView(r.slots), usedView(r.slots))))
   }
   if (r.kind === 'tactic') {
@@ -465,7 +465,7 @@ const showPost = () => showItem(`/club/${postId}${viewOnce()}`, ({ post: x, like
       h('p', { className: 'pt-body' }, x.body),
       gallery(x.images),
       asking && comments.some(c => c.authorId !== me.id) && h('p', { className: 'rc-note cl-hint' }, `마음에 드는 답변에 「채택」 을 눌러 주세요 — 답변한 사람에게 내공 +${cfg.points}`)),
-      ...(x.refs ?? []).map(refCard)],
+      ...x.refs?.length ? [h('div', { className: 'cl-refs' }, x.refs.map(refCard))] : []],
   })
 })
 
