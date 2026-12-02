@@ -851,7 +851,12 @@ a.cl-row:hover .cl-title b { text-decoration: underline; }
 .cl-pick-bar input[type="search"] { flex: 1 1 180px; }
 .cl-pick-bar label { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .cl-pick { min-height: 120px; }
+.cl-pick-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cl-pick-text b { font-weight: 600; overflow-wrap: anywhere; }
 .cl-pick .pm-item small { color: var(--muted); font-size: 12.5px; font-weight: 500; }
+.cl-pick .pm-item img.pt-icon { width: 34px; height: 34px; border-radius: 0; background: none; }   /* .pm-item img(32px 동그라미)가 아니다 */
+.cl-pick .pm-item img.cl-pick-thumb { width: 112px; height: 63px; border-radius: 6px; object-fit: cover; }
+.cl-pick .pt-sum-icons { gap: 8px; }
 .cl-pick .pm-item:disabled { opacity: .45; cursor: not-allowed; }
 .pick-menu.cl-tsheet[open] { display: flex; flex-direction: column; width: min(1440px, calc(100vw - 16px)); height: calc(100dvh - 16px); max-height: none; overflow: hidden; }
 .cl-tsheet .pm-head { margin-bottom: 8px; }

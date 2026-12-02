@@ -2,7 +2,7 @@
 import { mountTop, loadKakao, faceOf, kakaoList, shareFace } from './app.js?v=21e084d3'
 import { api } from './auth.js?v=653410db'
 import { $, h, P, loadData, startAuth, loggedIn, charGrid, listView, card, itemView, showItem } from './board.js?v=5e31a102'
-import { cat, pot, loadPotentials, plus, statLine, ordered, totals, totalsView, newSlots, boardView, summaryView, usedView, slotEditor } from './potboard.js?v=bfe6f9db'
+import { cat, pot, loadPotentials, plus, statLine, ordered, totals, totalsView, newSlots, boardView, summaryView, usedView, slotEditor } from './potboard.js?v=4c728fc8'
 
 // ---------------------------------------------------------------- 목록
 

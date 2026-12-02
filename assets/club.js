@@ -5,7 +5,7 @@ import { mountTop, loadKakao, faceOf, shareFace, encodeState } from './app.js?v=
 import { api, notifyOn, setNotify, watchReplies, SUPABASE_URL } from './auth.js?v=653410db'
 import { $, h, P, ago, loadData, startAuth, loggedIn, charGrid, listView, itemView, showItem, sheet, faces, data, auth, me } from './board.js?v=5e31a102'
 import { viewer, thinRoutes } from './court.js?v=81584c40'
-import { loadPotentials, newSlots, slotEditor, boardView, totalsView, usedView, summaryView, totals, plus } from './potboard.js?v=bfe6f9db'
+import { loadPotentials, newSlots, slotEditor, boardView, totalsView, usedView, summaryView, mainPotsView, totals, plus } from './potboard.js?v=4c728fc8'
 
 let cfg, catName, tactics   // data/club.json · 분류 id → 이름 · data/tactics.json(기본 전술 이름)
 const SEEN = 'club.seen'   // 알림 탭에서 마지막으로 본 댓글 id — 탭의 빨간 숫자
@@ -239,6 +239,7 @@ const KINDS = {
   combos: { icon: '🧩', name: '조합표', url: id => `/combos/?c=${id}` },
 }
 const refKey = r => `${r.kind} ${r.id}`
+const ytThumb = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`   // 320×180
 const refCache = new Map()   // 'kind id' → Promise<글 | null(지워졌다)>
 /** 가리킨 글 하나. 커스텀 전술은 목록에 보드가 없어 글로 읽는다 */
 function refItem(r) {
@@ -276,7 +277,7 @@ function refBody(r, x) {
   const more = {
     builds: () => [x.chars.length > 0 && faces(x.chars), x.slots && summaryView(x.slots)],
     tactics: () => [courtView(x.board.tokens), x.body && h('p', { className: 'pt-body' }, x.body)],
-    videos: () => [h('a', { className: 'vd-thumb cl-ref-thumb', href }, h('img', { src: `https://i.ytimg.com/vi/${x.youtube}/mqdefault.jpg`, alt: '', loading: 'lazy' }))],
+    videos: () => [h('a', { className: 'vd-thumb cl-ref-thumb', href }, h('img', { src: ytThumb(x.youtube), alt: '', loading: 'lazy' }))],
     tiers: () => [miniTiers(x.tiers)],
     combos: () => [faces(x.chars)],
   }[r.kind]()
@@ -332,7 +333,8 @@ function pickPost(char, taken, done) {
         if (kind !== 'tactics') refCache.set(`${kind} ${x.id}`, Promise.resolve(x))   // 목록 행이 곧 글 카드 내용(커스텀 전술만 목록에 보드가 없다)
         done({ kind, id: x.id })
       },
-    }, h('span', {}, x.title, h('small', {}, ` ${x.author} · 👍 ${x.likes}`))))
+    }, kind === 'videos' && h('img', { className: 'cl-pick-thumb', src: ytThumb(x.youtube), alt: '', loading: 'lazy' }),
+      h('span', { className: 'cl-pick-text' }, h('b', {}, x.title), h('small', {}, `${x.author} · 👍 ${x.likes}`), kind === 'builds' && x.slots && mainPotsView(x.slots))))
       : [h('p', { className: 'rc-muted' }, q ? '찾는 제목이 없어요' : only ? `${P(char).name} 글이 없어요 — 「${P(char).name} 글만」을 끄면 전체에서 찾아요` : '아직 글이 없어요')])
   }
   const d = sheet('cl-sheet cl-pick-sheet',

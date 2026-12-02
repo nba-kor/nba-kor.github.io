@@ -74,19 +74,24 @@ export function boardView(slots, { sel, onNode } = {}) {
       }))))
 }
 
-/** 목록 카드 요약: 색마다 가장 많이 쓴 잠재력 아이콘 하나씩 + 능력치 합계 상위 4 뱃지(나머지는 +N).
+/** 주요 잠재력 — 색마다 가장 많이 쓴 잠재력 아이콘 하나씩(많이 쓴 순, 셋까지). 목록 카드 요약 · 향우회 「게시판 글 가져오기」.
  *  같은 색에서 칸 수가 같으면 앞 칸에 먼저 넣은 것, 색끼리 칸 수가 같으면 빨강 → 초록 → 파랑 */
-const TOP_STATS = 4
-export function summaryView(slots) {
+export function mainPotsView(slots) {
   const icons = cat.colors.map(c => {
     const n = new Map()
     for (const id of slots[c.id] || []) if (pot.has(id)) n.set(id, (n.get(id) || 0) + 1)
     const [id, k] = [...n].sort((a, b) => b[1] - a[1])[0] || []
     return id && { p: pot.get(id), k }
   }).filter(Boolean).sort((a, b) => b.k - a.k)
+  return h('div', { className: 'pt-sum-icons' }, icons.map(({ p, k }) => h('span', { title: `${p.name} ×${k} — ${statLine(p)}` }, potIcon(p), h('small', {}, `×${k}`))))
+}
+
+/** 목록 카드 요약: 주요 잠재력 + 능력치 합계 상위 4 뱃지(나머지는 +N) */
+const TOP_STATS = 4
+export function summaryView(slots) {
   const t = totals(slots), rest = t.slice(TOP_STATS)
   return h('div', { className: 'pt-sum' },
-    h('div', { className: 'pt-sum-icons' }, icons.map(({ p, k }) => h('span', { title: `${p.name} ×${k} — ${statLine(p)}` }, potIcon(p), h('small', {}, `×${k}`)))),
+    mainPotsView(slots),
     h('div', { className: 'pt-sum-stats' }, t.slice(0, TOP_STATS).map(([k, v]) => h('span', {}, k, h('em', {}, plus(v)))),
       rest.length > 0 && h('span', { className: 'pt-more', title: rest.map(([k, v]) => `${k} ${plus(v)}`).join(' · ') }, `+${rest.length}`)))
 }
