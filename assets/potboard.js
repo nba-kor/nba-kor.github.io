@@ -74,9 +74,9 @@ export function boardView(slots, { sel, onNode } = {}) {
       }))))
 }
 
-/** 주요 잠재력 — 색마다 가장 많이 쓴 잠재력 아이콘 하나씩(많이 쓴 순, 셋까지). 목록 카드 요약 · 향우회 「게시판 글 가져오기」.
+/** 주요 잠재력 — 색마다 가장 많이 쓴 잠재력 아이콘 하나씩(많이 쓴 순, 셋까지).
  *  같은 색에서 칸 수가 같으면 앞 칸에 먼저 넣은 것, 색끼리 칸 수가 같으면 빨강 → 초록 → 파랑 */
-export function mainPotsView(slots) {
+function mainPotsView(slots) {
   const icons = cat.colors.map(c => {
     const n = new Map()
     for (const id of slots[c.id] || []) if (pot.has(id)) n.set(id, (n.get(id) || 0) + 1)
@@ -86,7 +86,7 @@ export function mainPotsView(slots) {
   return h('div', { className: 'pt-sum-icons' }, icons.map(({ p, k }) => h('span', { title: `${p.name} ×${k} — ${statLine(p)}` }, potIcon(p), h('small', {}, `×${k}`))))
 }
 
-/** 목록 카드 요약: 주요 잠재력 + 능력치 합계 상위 4 뱃지(나머지는 +N) */
+/** 목록 카드 요약: 주요 잠재력 + 능력치 합계 상위 4 뱃지(나머지는 +N). 잠재력추천 목록 · 향우회 참조 카드 · 「게시판 글 가져오기」 */
 const TOP_STATS = 4
 export function summaryView(slots) {
   const t = totals(slots), rest = t.slice(TOP_STATS)

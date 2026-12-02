@@ -846,7 +846,7 @@ a.cl-row:hover .cl-title b { text-decoration: underline; }
 .cl-sheet [hidden] { display: none !important; }
 .cl-sheet .pt-board-wrap { top: 0; }
 .cl-sheet .rc-form-err { margin-top: 10px; }
-.pick-menu.cl-pick-sheet { width: min(560px, calc(100vw - 24px)); }
+.pick-menu.cl-pick-sheet { width: min(720px, calc(100vw - 24px)); }   /* 잠재력 글의 주요 잠재력 옆에 능력치 합계가 한 줄로 들어가는 폭 */
 .cl-pick-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; font-size: 13px; }
 .cl-pick-bar input[type="search"] { flex: 1 1 180px; }
 .cl-pick-bar label { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
@@ -858,6 +858,7 @@ a.cl-row:hover .cl-title b { text-decoration: underline; }
 .cl-pick .pm-item img.pt-icon { width: 34px; height: 34px; border-radius: 0; background: none; }   /* .pm-item img(32px 동그라미)가 아니다 */
 .cl-pick .pm-item img.cl-pick-thumb { width: 112px; height: 63px; border-radius: 6px; object-fit: cover; }
 .cl-pick .pt-sum-icons { gap: 8px; }
+.cl-pick .pt-sum { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 12px; }   /* 주요 잠재력 옆에 능력치 합계 — 좁으면 아래 줄로 */
 .cl-pick .pm-item:disabled { opacity: .45; cursor: not-allowed; }
 .pick-menu.cl-tsheet[open] { display: flex; flex-direction: column; width: min(1440px, calc(100vw - 16px)); height: calc(100dvh - 16px); max-height: none; overflow: hidden; }
 .cl-tsheet .pm-head { margin-bottom: 8px; }

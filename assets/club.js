@@ -5,7 +5,7 @@ import { mountTop, loadKakao, faceOf, shareFace, encodeState } from './app.js?v=
 import { api, notifyOn, setNotify, watchReplies, SUPABASE_URL } from './auth.js?v=653410db'
 import { $, h, P, ago, loadData, startAuth, loggedIn, charGrid, listView, itemView, showItem, sheet, faces, data, auth, me } from './board.js?v=5e31a102'
 import { viewer, thinRoutes } from './court.js?v=81584c40'
-import { loadPotentials, newSlots, slotEditor, boardView, totalsView, usedView, summaryView, mainPotsView, totals, plus } from './potboard.js?v=4c728fc8'
+import { loadPotentials, newSlots, slotEditor, boardView, totalsView, usedView, summaryView, totals, plus } from './potboard.js?v=6b4bb629'
 
 let cfg, catName, tactics   // data/club.json · 분류 id → 이름 · data/tactics.json(기본 전술 이름)
 const SEEN = 'club.seen'   // 알림 탭에서 마지막으로 본 댓글 id — 탭의 빨간 숫자
@@ -334,7 +334,7 @@ function pickPost(char, taken, done) {
         done({ kind, id: x.id })
       },
     }, kind === 'videos' && h('img', { className: 'cl-pick-thumb', src: ytThumb(x.youtube), alt: '', loading: 'lazy' }),
-      h('span', { className: 'cl-pick-text' }, h('b', {}, x.title), h('small', {}, `${x.author} · 👍 ${x.likes}`), kind === 'builds' && x.slots && mainPotsView(x.slots))))
+      h('span', { className: 'cl-pick-text' }, h('b', {}, x.title), h('small', {}, `${x.author} · 👍 ${x.likes}`), kind === 'builds' && x.slots && summaryView(x.slots))))
       : [h('p', { className: 'rc-muted' }, q ? '찾는 제목이 없어요' : only ? `${P(char).name} 글이 없어요 — 「${P(char).name} 글만」을 끄면 전체에서 찾아요` : '아직 글이 없어요')])
   }
   const d = sheet('cl-sheet cl-pick-sheet',
