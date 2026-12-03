@@ -15,6 +15,7 @@ startAuth('', () => {})   // 머리의 로그인 · 이름 줄 — 다른 페이
 const [D, { byId }] = await Promise.all([fetch('/data/stats.json', { cache: 'no-cache' }).then(r => r.json()), loadPlayers()])
 const COLS = [...D.stats, '오버롤', ...Object.keys(D.groups)]
 const who = c => byId.get(c.id) ?? { name: c.name }
+for (const c of D.chars) c.kr ||= who(c).server === 'kr'   // 미리 반영한 출시(upcoming.json 의 server: kr)는 엑셀 출시 칸보다 앞선다
 const label = ([k, n]) => `${k}+${n}`
 const num = x => String(Math.round(x * 10) / 10)
 const byName = new Map(D.chars.map(c => [c.name, c]))

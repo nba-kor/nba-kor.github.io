@@ -81,7 +81,7 @@ assets/share/*.jpg    카카오톡 공유용 얼굴 (300x300, 위 PNG 로 생성
 
 **인게임에 먼저 나온 선수** — 공식 홈페이지 갱신이 늦어 `update-players` 로는 아직 못 받는 선수는,
 `data/upcoming.json` 에서 그 선수의 **`"server": "cn"` 을 `"kr"` 로 바꾸면** 한국 서버 명단에 올라간다.
-화면(전술판 · 티어표 · 모집 캐릭터 선택) · 모집 API · TNAB 봇이 모두 이 값을 본다.
+화면(전술판 · 티어표 · 스탯표 — 엑셀 출시 칸이 X 여도 · 모집 캐릭터 선택) · 모집 API · TNAB 봇이 모두 이 값을 본다.
 
 ```sh
 # 1) data/upcoming.json 에서 해당 선수의 server 를 kr 로
