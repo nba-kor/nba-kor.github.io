@@ -282,6 +282,7 @@ label.check { display: inline-flex; align-items: center; gap: 6px; cursor: point
 @media (max-width: 560px) {
   .top { gap: 10px; padding: 8px 10px; }
   .top .menu-btn { display: block; }
+  .rc-auth button { height: 38px; }   /* 로그인 · 로그아웃 · 내 프로필을 ☰ 버튼과 같은 높이로 */
   .top .brand { min-height: 38px; }   /* ☰ 버튼(38px)은 스크립트가 나중에 붙인다 — 첫 줄 높이를 미리 맞춰 둔다 */
   .top nav { display: none; order: 1; flex-basis: 100%; flex-direction: column; margin-top: 8px; }
   .top.open nav { display: flex; }
