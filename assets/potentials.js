@@ -1,8 +1,8 @@
 // 잠재력추천 — 빌드 목록(추천순 · 최신순 · 포지션 · 캐릭터 필터) · 글(30칸 판 · 추천 · 댓글) · 쓰기 · 고치기. 게시판 공용 부분은 board.js
-import { mountTop, loadKakao, faceOf, kakaoList, shareFace } from './app.js?v=21e084d3'
+import { mountTop, loadKakao, faceOf, kakaoList, shareFace } from './app.js?v=7ca74055'
 import { api } from './auth.js?v=653410db'
-import { $, h, P, loadData, startAuth, loggedIn, charGrid, listView, card, itemView, showItem } from './board.js?v=5e31a102'
-import { cat, pot, loadPotentials, plus, statLine, ordered, totals, totalsView, newSlots, boardView, summaryView, usedView, slotEditor } from './potboard.js?v=6b4bb629'
+import { $, h, P, loadData, startAuth, loggedIn, charGrid, listView, card, itemView, showItem } from './board.js?v=1370d378'
+import { cat, pot, loadPotentials, plus, statLine, ordered, totals, totalsView, newSlots, boardView, summaryView, usedView, slotEditor } from './potboard.js?v=6b74acf3'
 
 // ---------------------------------------------------------------- 목록
 

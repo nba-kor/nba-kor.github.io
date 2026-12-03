@@ -1,9 +1,9 @@
 // 아레나 운영(/arena/) — 이번 주 참가 신청 · 편성 결과(누구나) · 참여 그래프 · 카카오 공유(편성표 이미지)
 // 아레나 편성(/arena/plan/) — 관리자가 끌어서 · 눌러서 배치. 같은 모듈이 주소를 보고 둘 중 하나를 그린다
-import { mountTop, faceOf, startDrag, pickMenu, loadKakao } from './app.js?v=21e084d3'
+import { mountTop, faceOf, startDrag, pickMenu, loadKakao } from './app.js?v=7ca74055'
 import { api, chooseLogin, IS_MOBILE } from './auth.js?v=653410db'
-import { $, h, P, loadData, startAuth, auth, me } from './board.js?v=5e31a102'
-import { accountsOf, accountRow, editAccount, applyEdit, personFields, saveProfile, arenaCfg, weekLabel, charNames, roleTags, roleLabel, ROLES, ALLPOS } from './profile.js?v=42a210c5'
+import { $, h, P, loadData, startAuth, auth, me } from './board.js?v=1370d378'
+import { accountsOf, accountRow, editAccount, applyEdit, personFields, saveProfile, arenaCfg, weekLabel, charNames, roleTags, roleLabel, ROLES, ALLPOS } from './profile.js?v=88f14aa9'
 
 await loadData()
 mountTop('/arena/')

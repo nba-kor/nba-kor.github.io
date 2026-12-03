@@ -1,11 +1,11 @@
 // 향우회 — 캐릭터별 커뮤니티: 게시판(분류 · 답변 상태 · 캐릭터 필터, 최신순) · 글(질문답변은 쓴 사람이 댓글 하나를 채택) · 내공 랭킹 · 내 글에 달린 댓글(알림).
 // 글에는 참조(다른 게시판 글 · 글 안에서 만든 잠재력 · 전술)를 붙인다.
 // 게시판 공용 부분은 board.js, 잠재력 판은 potboard.js, 코트는 court.js, 알림을 3분마다 묻는 것은 auth.js 의 watchReplies(사이트 어느 페이지에서나)
-import { mountTop, loadKakao, faceOf, shareFace, encodeState } from './app.js?v=21e084d3'
+import { mountTop, loadKakao, faceOf, shareFace, encodeState } from './app.js?v=7ca74055'
 import { api, notifyOn, setNotify, watchReplies, SUPABASE_URL } from './auth.js?v=653410db'
-import { $, h, P, ago, loadData, startAuth, loggedIn, charGrid, listView, itemView, showItem, sheet, faces, data, auth, me } from './board.js?v=5e31a102'
-import { viewer, thinRoutes } from './court.js?v=81584c40'
-import { loadPotentials, newSlots, slotEditor, boardView, totalsView, usedView, summaryView, totals, plus } from './potboard.js?v=6b4bb629'
+import { $, h, P, ago, loadData, startAuth, loggedIn, charGrid, listView, itemView, showItem, sheet, faces, data, auth, me } from './board.js?v=1370d378'
+import { viewer, thinRoutes } from './court.js?v=9d3efbf0'
+import { loadPotentials, newSlots, slotEditor, boardView, totalsView, usedView, summaryView, totals, plus } from './potboard.js?v=6b74acf3'
 
 let cfg, catName, tactics   // data/club.json · 분류 id → 이름 · data/tactics.json(기본 전술 이름)
 const SEEN = 'club.seen'   // 알림 탭에서 마지막으로 본 댓글 id — 탭의 빨간 숫자

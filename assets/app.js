@@ -195,8 +195,24 @@ export function pickMenu(p, title, items, detail) {
 export function mountTop(current, updatedAt) {
   const el = document.querySelector('.stamp')   // 홈 맨 아래
   if (el && updatedAt) el.textContent = `선수 데이터 ${updatedAt} 기준`
+  // ☰ 메뉴에서 하위 메뉴가 있는 항목은 누르면 이동하지 않고 그 아래로 하위 메뉴를 펼친다(넓은 화면에서는 숨겨 두고 그대로 이동)
+  const SUB = {
+    '/tactics/': '<a href="/tactics/">전술판</a><a href="/tiers/">티어표</a><a href="/combos/">조합표</a><a href="/potentials/">잠재력추천</a><a href="/stats/">스탯표</a>',
+    '/videos/': '<a href="/videos/">영상 자료실</a><a href="/club/">향우회</a><a href="/game/" data-group="/game/ /slam/ /street/ /survive/ /plaza/">게임</a>',
+  }
+  const parents = [...document.querySelectorAll('.top nav > a')].filter(a => SUB[a.getAttribute('href')])
+  parents.forEach(a => a.insertAdjacentHTML('afterend', `<div class="nav-sub">${SUB[a.getAttribute('href')]}</div>`))
   document.querySelectorAll('.top nav a, .subnav a').forEach(a => {
     if (a.getAttribute('href') === current || a.dataset.group?.split(' ').includes(current)) a.setAttribute('aria-current', 'page')
+  })
+  const narrow = matchMedia('(max-width: 560px)')
+  parents.forEach(a => {
+    a.setAttribute('aria-expanded', a.hasAttribute('aria-current'))   // 지금 페이지가 든 쪽은 펼쳐 둔다
+    a.addEventListener('click', e => {
+      if (!narrow.matches) return
+      e.preventDefault()
+      a.setAttribute('aria-expanded', a.getAttribute('aria-expanded') !== 'true')
+    })
   })
   // 좁은 화면에서 옆으로 넘치는 하위 메뉴(커뮤니티 › 게임들)는 지금 페이지가 왼쪽 끝에 오게 민다. 줄 크기가 바뀔 때마다 다시 —
   // 접근 비밀번호 창이 가린 동안은 크기가 0 이고, 로그인 이름이 뒤늦게 붙으면 줄이 좁아진다

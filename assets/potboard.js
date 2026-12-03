@@ -1,5 +1,5 @@
 // 잠재력 판 공통 모듈 — 잠재력추천과 향우회(글 안에서 만든 잠재력)가 같은 30칸 판 · 합계 · 요약 · 고르기를 쓴다. 먼저 loadPotentials()
-import { h } from './board.js?v=5e31a102'
+import { h } from './board.js?v=1370d378'
 
 export let cat, pot   // data/potentials.json · id → 잠재력
 export async function loadPotentials() {
