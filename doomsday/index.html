@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>덩크 둠즈데이 · TNAB Vipers</title>
+<link rel="icon" href="/assets/icon.png?v=2" type="image/png">
+<link rel="apple-touch-icon" href="/assets/icon.png?v=2">
+<meta name="theme-color" content="#0d1117">
+<meta name="description" content="「덩크 둠즈데이」 — 점령당한 경기장을 뚫는 1인칭 농구 슈팅. 농구공 · 3연발 패스 · 덩크로 수비를 쓰러뜨리고, 열쇠를 찾아 코트의 보스와 한판. 키보드 · 마우스 · 휴대폰 터치로 바로 플레이.">
+<link rel="canonical" href="https://nba-kor.github.io/doomsday/">
+<!-- 카카오톡 · 디스코드 · 트위터 미리보기. 이미지를 바꾸면 ?v= 도 올린다(카카오는 URL 로 캐시한다) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TNAB Vipers">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="https://nba-kor.github.io/doomsday/">
+<meta property="og:title" content="덩크 둠즈데이 · TNAB Vipers">
+<meta property="og:description" content="「덩크 둠즈데이」 — 점령당한 경기장을 뚫는 1인칭 농구 슈팅. 농구공 · 3연발 패스 · 덩크로 수비를 쓰러뜨리고, 열쇠를 찾아 코트의 보스와 한판. 키보드 · 마우스 · 휴대폰 터치로 바로 플레이.">
+<meta property="og:image" content="https://nba-kor.github.io/assets/og.jpg?v=2">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TNAB Vipers — 3:3 전술판 · 티어표 · 팀원모집">
+<meta name="twitter:card" content="summary_large_image">
+<script>/* 접근 비밀번호를 받은 적 없는 브라우저는 확인될 때까지 가린다 — assets/auth.js 의 접근 비밀번호 */try{localStorage.getItem('dc.gate')||document.documentElement.classList.add('gated')}catch(e){document.documentElement.classList.add('gated')}</script>
+<link rel="stylesheet" href="/assets/style.css?v=8a6738a0">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><img src="/assets/icon.png?v=2" alt="">TNAB <span>Vipers</span></div>
+  <nav>
+    <a href="/">홈</a>
+    <a href="/arena/">아레나 운영</a>
+    <a href="/tactics/" data-group="/tactics/ /tiers/ /combos/ /potentials/ /stats/">전략·공략</a>
+    <a href="/videos/" data-group="/videos/ /club/ /game/ /slam/ /street/ /survive/ /plaza/ /doomsday/">커뮤니티</a>
+    <a href="/me/">마이페이지</a>
+  </nav>
+  <div class="spacer"></div>
+  <div class="rc-auth" id="auth" aria-live="polite"></div>
+  <div class="subnav" role="navigation" aria-label="커뮤니티">
+    <a href="/videos/">영상 자료실</a><a href="/club/">향우회</a><a href="/game/" data-group="/game/ /slam/ /street/ /survive/ /plaza/ /doomsday/">게임</a><i class="subnav-sep" aria-hidden="true"></i><a href="/slam/">덩크 아케이드</a><a href="/street/">스트리트 3:3</a><a href="/survive/">덩크 서바이버</a><a href="/plaza/">덩크 광장</a><a href="/doomsday/">덩크 둠즈데이</a>
+  </div>
+</header>
+
+<main class="slam sv dd">
+  <h1>덩크 둠즈데이 <small>1인칭 농구 슈팅 · 열쇠를 찾아 코트의 보스를 쓰러뜨리기</small></h1>
+  <div class="slam-stage">
+    <div class="sv-screen">
+      <canvas id="dd" aria-label="덩크 둠즈데이 게임 화면"></canvas>
+      <div class="dd-hurt" id="dd-hurt"></div>
+      <i class="dd-aim" aria-hidden="true"></i>
+      <div class="dd-boss" id="dd-boss" hidden><i></i></div>
+      <p class="dd-msg" id="dd-msg" aria-live="polite"></p>
+      <div class="dd-stick" id="dd-stick" hidden><span></span></div>
+      <button type="button" class="dd-btn dd-swap" id="dd-swap">무기</button>
+      <button type="button" class="dd-btn dd-fire" id="dd-fire">슛</button>
+      <div class="dd-bar">
+        <div><b id="dd-hp">100</b><small>체력</small></div>
+        <canvas id="dd-face" width="124" height="132" aria-hidden="true"></canvas>
+        <div><b id="dd-ammo">40</b><small id="dd-gun">농구공</small></div>
+        <div><b><span id="dd-kill">0</span><span id="dd-keyed"></span></b><small>처치</small></div>
+      </div>
+      <div class="sv-top">
+        <button type="button" class="sv-icon" id="dd-pause" aria-label="일시정지"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+        <button type="button" class="slam-fs" id="btn-fs" aria-label="전체 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="off" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+      </div>
+      <div class="sv-ui" id="dd-ui"><p class="sv-note">불러오는 중…</p></div>
+    </div>
+  </div>
+  <section class="slam-guide">
+    <h2>조작법</h2>
+    <table class="slam-keys">
+      <thead><tr><th>동작</th><th class="kb">키보드 · 마우스</th><th>휴대폰</th></tr></thead>
+      <tbody>
+        <tr><th>이동</th><td class="kb"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>↑</kbd><kbd>↓</kbd></td><td>화면 왼쪽을 누른 채 끌기</td></tr>
+        <tr><th>시야</th><td class="kb">마우스 · <kbd>←</kbd><kbd>→</kbd></td><td>화면 오른쪽을 끌기(「슛」을 누른 채 끌어도 돼요)</td></tr>
+        <tr><th>슛</th><td class="kb">왼쪽 클릭 · <kbd>스페이스</kbd></td><td>「슛」 — 누르고 있으면 계속 던져요</td></tr>
+        <tr><th>무기</th><td class="kb"><kbd>1</kbd> 덩크 <kbd>2</kbd> 농구공 <kbd>3</kbd> 3연발 패스 · 휠</td><td>「무기」</td></tr>
+        <tr><th>일시정지</th><td class="kb"><kbd>P</kbd> · <kbd>Esc</kbd></td><td>오른쪽 위 버튼</td></tr>
+      </tbody>
+    </table>
+    <h2>알아 두기</h2>
+    <ul class="slam-help">
+      <li>덩크는 공이 들지 않고, 앞에 있는 수비를 한꺼번에 밀쳐요. 공이 떨어지면 덩크로 버티세요.</li>
+      <li>빨강은 달려드는 수비수, 초록은 멀리서 공을 던지는 슈터, 보라는 느리지만 아픈 센터예요.</li>
+      <li>문은 다가가면 열려요. 코트로 가는 노란 문은 열쇠가 있어야 해요.</li>
+      <li>난이도마다 가장 빠른 기록이 이 브라우저에 남아요.</li>
+    </ul>
+  </section>
+</main>
+
+<script type="module" src="/assets/doomsday.js?v=0e6e6adf"></script>
+</body>
+</html>

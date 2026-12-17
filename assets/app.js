@@ -198,7 +198,7 @@ export function mountTop(current, updatedAt) {
   // ☰ 메뉴에서 하위 메뉴가 있는 항목은 누르면 이동하지 않고 그 아래로 하위 메뉴를 펼친다(넓은 화면에서는 숨겨 두고 그대로 이동)
   const SUB = {
     '/tactics/': '<a href="/tactics/">전술판</a><a href="/tiers/">티어표</a><a href="/combos/">조합표</a><a href="/potentials/">잠재력추천</a><a href="/stats/">스탯표</a>',
-    '/videos/': '<a href="/videos/">영상 자료실</a><a href="/club/">향우회</a><a href="/game/" data-group="/game/ /slam/ /street/ /survive/ /plaza/">게임</a>',
+    '/videos/': '<a href="/videos/">영상 자료실</a><a href="/club/">향우회</a><a href="/game/" data-group="/game/ /slam/ /street/ /survive/ /plaza/ /doomsday/">게임</a>',
   }
   const parents = [...document.querySelectorAll('.top nav > a')].filter(a => SUB[a.getAttribute('href')])
   parents.forEach(a => a.insertAdjacentHTML('afterend', `<div class="nav-sub">${SUB[a.getAttribute('href')]}</div>`))
