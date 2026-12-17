@@ -72,11 +72,8 @@
   </section>
   <script>/* 달력(11월 · 12월) + 목록. 날짜 칸 막대나 목록 줄을 누르면 상세 모달 */
   {
-    const IG = 'https://www.instagram.com/nbadunkcitykr/p/', LOUNGE = 'https://game.naver.com/lounge/Dunk_City_Dynasty/board'
+    const IG = 'https://www.instagram.com/nbadunkcitykr/p/'
     const CAL = [ // g: 선수 · 코스튬 · 이벤트, s/e: 시작 · 끝(같으면 출시일), d: 공지 문구, src: 공지 글
-      { g: '선수', t: '[할리 마법] 타이리스 할리버튼', s: '10-28', e: '10-28', img: '/assets/players/tyrese-haliburton.png', d: ['10월 28일 대규모 업데이트로 신규 선수 출시.'], src: IG + 'De_RbzcFHf5/' },
-      { g: '선수', t: '[역경의 투사] 지미 버틀러', s: '10-28', e: '10-28', img: '/assets/players/jimmy-butler.png', d: ['10월 28일 대규모 업데이트로 신규 선수 출시.'], src: IG + 'De_RbzcFHf5/' },
-      { g: '선수', t: '[일식의 그림자] 브룩 로페즈', s: '10-28', e: '10-28', img: '/assets/players/brook-lopez.png', d: ['10월 28일 대규모 업데이트로 신규 선수 출시.'], src: IG + 'De_RbzcFHf5/' },
       { g: '코스튬', t: '직판 코스튬 [사수자리]', s: '11-23', e: '12-21', ico: '🏹', d: ['신규 직판 코스튬 「사수자리」 출시.', '헤어스타일과 눈가 장식부터 장갑과 활·화살 모양의 등 장식까지.'], src: IG + 'DgEXWhSFFvF/' },
       { g: '선수', t: '[전능한 에이스] 제이슨 테이텀', s: '11-25', e: '11-25', img: 'tatum', d: ['11월 25일 업데이트로 신규 선수 출시.'], src: IG + 'DgEeRcVlHew/' },
       { g: '선수', t: '[창공의 폭군] 잭 라빈', s: '11-25', e: '11-25', img: 'lavine', d: ['11월 25일 업데이트로 신규 선수 출시.'], src: IG + 'DgEeRcVlHew/' },
@@ -89,7 +86,11 @@
       { g: '이벤트', t: '블랙 프라이데이 할인 · 교환 상점', s: '11-25', e: '12-06', ico: '🛍️', d: ['특별 패키지를 구매하고 더욱 풍성한 보상을 받아 보세요.', '특가 상품 구매 시 전용 토큰인 「블랙 프라이데이 영수증」을 획득할 수 있습니다.', '교환 보상: [허스키] 헤드웨어 · 블랙 카드 · 프로필 및 프로필 배경.'], src: IG + 'DgByjS3gPyR/' },
       { g: '이벤트', t: '누적 충전으로 좋은 선물 받기', s: '11-25', e: '12-06', ico: '🎁', d: ['누적 충전 금액에 따라 푸짐한 보상을 획득할 수 있습니다.'], src: IG + 'DgB5aErlMLJ/' },
       { g: '이벤트', t: '단돈 1,200원! 7일간 매일 특별 혜택', s: '11-25', e: '12-02', ico: '💸', d: ['7일간 매일 특별 혜택을 받는 특가 패키지.'], src: IG + 'DgG8HP1lHAI/' },
-      { g: '이벤트', t: '티어 스프린트 혜택', s: '12-16', e: '12-23', ico: '🏆', d: [], src: LOUNGE },
+      { g: '이벤트', t: '티어 스프린트 혜택', s: '12-16', e: '12-23', ico: '🏆', d: ['S2 시즌 마감 이벤트 — 12월 16일(수) 00:00 ~ 12월 23일(수) 07:00.', '대상 모드: 정상 매치 · 5대5 풀코트 챔피언십 · 다이너스티 모드.', '단계별 목표 티어를 달성하면 재능 재료 · 스타즈 집결 쿠폰 · 슈퍼스타 재능 카드 · 스타 재능 카드 등을 획득할 수 있습니다.'], src: IG + 'DgywTXGKkSg/' },
+      { g: '선수', t: '[여명을 부르는 늑대] 앤서니 에드워즈', s: '12-23', e: '12-23', img: '/assets/players/anthony-edwards.png', d: ['12월 23일 신규 선수 출시.'], src: IG + 'DgywY7RqfKf/' },
+      { g: '선수', t: '[장거리포의 신화] 칼 앤서니 타운스', s: '12-23', e: '12-23', img: '/assets/players/karl-anthony-towns.png', d: ['12월 23일 신규 선수 출시.'], src: IG + 'Dg6gKZOK8OI/' },
+      { g: '선수', t: '[붉은 휘장의 춤꾼] 파우 가솔', s: '12-23', e: '12-23', img: '/assets/players/pau-gasol.png', d: ['12월 23일 신규 선수 출시.'], src: IG + 'Dg7BQ2VKg_s/' },
+      { g: '선수', t: '[천재 지략가] 제이슨 키드', s: '12-23', e: '12-23', img: '/assets/players/jason-kidd.png', d: ['12월 23일 신규 선수 출시.'], src: IG + 'Dg7BX5nqyys/' },
     ]
     const Y = 2026, day = s => new Date(`${Y}-${s}T00:00`), md = s => s.replace(/^0?(\d+)-0?(\d+)$/, '$1/$2')
     const pic = c => c.img.includes('/') ? c.img : `/assets/calendar/${c.img}.webp` // 이름만이면 assets/calendar/*.webp
