@@ -1,4 +1,4 @@
-// 잠재력추천 — 빌드 목록(추천순 · 최신순 · 포지션 · 캐릭터 필터) · 글(30칸 판 · 추천 · 댓글) · 쓰기 · 고치기. 게시판 공용 부분은 board.js
+// 잠재력추천 — 빌드 목록(최신순(기본) · 추천순 · 포지션 · 캐릭터 필터) · 글(30칸 판 · 추천 · 댓글) · 쓰기 · 고치기. 게시판 공용 부분은 board.js
 import { mountTop, loadKakao, faceOf, kakaoList, shareFace } from './app.js?v=7ca74055'
 import { api } from './auth.js?v=653410db'
 import { $, h, P, loadData, startAuth, loggedIn, charGrid, listView, card, itemView, showItem } from './board.js?v=1370d378'
@@ -10,6 +10,7 @@ const showList = () => {
   $('#list-view').hidden = false
   $('#new').onclick = async () => { if (await loggedIn()) openForm() }
   listView({
+    sort: 'new',
     load: async qs => (await api(`/builds?${qs}`)).builds,
     card: b => card(`?b=${b.id}`, b, b.slots && summaryView(b.slots)),
     empty: who => `아직 ${who}빌드가 없어요. 첫 빌드를 올려 보세요!`,
