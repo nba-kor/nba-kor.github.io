@@ -1100,6 +1100,7 @@ html.embed .tactics .roster { top: 12px; max-height: calc(100vh - 24px); }
 .cal-now { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: .95rem; }
 .cal-now::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #7fd6a6; box-shadow: 0 0 0 3px #7fd6a633; }
 .cal-now small { color: var(--muted, #9aa); font-weight: 400; font-size: .8rem; }
+.cal-soon::before { background: #f0a43a; box-shadow: 0 0 0 3px #f0a43a33; }
 .cal-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
 .cal-list li { display: grid; grid-template-columns: 52px 1fr; align-content: center; gap: 0 10px; padding: 6px; border-radius: 10px; cursor: pointer; font-size: .85rem; border-left: 3px solid var(--line); }
 .cal-list li.g-선수 { border-left-color: #f5a04a; } .cal-list li.g-코스튬 { border-left-color: #8fb8f0; } .cal-list li.g-이벤트 { border-left-color: #7fd6a6; }

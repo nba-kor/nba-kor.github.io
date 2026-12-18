@@ -22,7 +22,7 @@
 <meta property="og:image:alt" content="TNAB Vipers — 3:3 전술판 · 티어표 · 팀원모집">
 <meta name="twitter:card" content="summary_large_image">
 <script>/* 접근 비밀번호를 받은 적 없는 브라우저는 확인될 때까지 가린다 — assets/auth.js 의 접근 비밀번호 */try{localStorage.getItem('dc.gate')||document.documentElement.classList.add('gated')}catch(e){document.documentElement.classList.add('gated')}</script>
-<link rel="stylesheet" href="/assets/style.css?v=8a6738a0">
+<link rel="stylesheet" href="/assets/style.css?v=5a3b8a12">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -67,6 +67,8 @@
     <div class="cal-months" id="cal-months"></div>
     <h3 class="cal-now">진행 중인 이벤트 <small id="cal-now-n"></small></h3>
     <ul class="cal-list" id="cal-list"></ul>
+    <h3 class="cal-now cal-soon" id="cal-soon-h" hidden>출시 예정 캐릭터 <small id="cal-soon-n"></small></h3>
+    <ul class="cal-list" id="cal-soon"></ul>
     <p class="rc-muted">참고용이며 실제 게임 내 적용 내용과 다를 수 있습니다. 상세 내용은 <a href="https://game.naver.com/lounge/Dunk_City_Dynasty/board" target="_blank" rel="noopener">네이버 게임 라운지 게시판</a> · <a href="https://www.instagram.com/nbadunkcitykr" target="_blank" rel="noopener">공식 인스타그램</a>에서 확인하세요.</p>
     <dialog class="ev-dlg" id="ev-dlg"><div class="ev-track"></div><div class="ev-nav"><button type="button" class="btn" data-go="-1" aria-label="이전">‹</button><span class="ev-count" aria-live="polite"></span><button type="button" class="btn" data-go="1" aria-label="다음">›</button></div><form method="dialog"><button class="btn">닫기</button></form></dialog>
   </section>
@@ -159,11 +161,17 @@
     const now = CAL.filter(c => +day(c.s) <= +today && +today <= +day(c.e))
     document.getElementById('cal-now-n').textContent = now.length ? `${now.length}개` : ''
     if (!now.length) list.append(el('li', 'cal-none', '지금 진행 중인 일정이 없어요. 달력에서 지난 · 다가올 일정을 보세요.'))
-    for (const c of now) {
+    const item = (ul, c) => {
       const li = clickable(el('li', `g-${c.g}`), c)
       if (c.img) { const i = el('img'); i.src = pic(c); i.alt = ''; i.loading = 'lazy'; li.append(i) } else li.append(el('b', 'ev-ico', c.ico))
-      li.append(el('span', '', c.t), el('time', '', `${c.g} · ${when(c)}`)); list.append(li)
+      li.append(el('span', '', c.t), el('time', '', `${c.g} · ${when(c)}`)); ul.append(li)
     }
+    for (const c of now) item(list, c)
+    // 출시 예정: 아직 시작 안 한 선수 — 출시일 순
+    const soon = CAL.filter(c => c.g === '선수' && +day(c.s) > +today).sort((a, b) => day(a.s) - day(b.s))
+    document.getElementById('cal-soon-h').hidden = !soon.length
+    document.getElementById('cal-soon-n').textContent = soon.length ? `${soon.length}명` : ''
+    for (const c of soon) item(document.getElementById('cal-soon'), c)
   }
   </script>
 
